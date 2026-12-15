@@ -1,0 +1,55 @@
+{
+  "name": "mediscan-demo-web",
+  "version": "0.1.0",
+  "private": true,
+  "description": "MediScan web, хмарне демо (React + Vite + Mantine)",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "node scripts/vercel-config.mjs --check && tsc --noEmit -p tsconfig.json && vite build",
+    "preview": "vite preview",
+    "test": "vitest run",
+    "lint": "eslint . && tsc --noEmit -p tsconfig.json && node scripts/i18n-check.mjs",
+    "i18n:check": "node scripts/i18n-check.mjs",
+    "format": "prettier --write .",
+    "vercel:config": "node scripts/vercel-config.mjs"
+  },
+  "dependencies": {
+    "@fontsource/inter": "5.3.0",
+    "@mantine/charts": "9.8.0",
+    "@mantine/core": "9.8.0",
+    "@mantine/hooks": "9.8.0",
+    "@tanstack/react-query": "5.107.1",
+    "i18next": "27.2.4",
+    "qrcode": "1.5.4",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "react-i18next": "18.0.3",
+    "react-router": "8.5.1",
+    "recharts": "3.10.1"
+  },
+  "devDependencies": {
+    "@eslint/js": "10.0.1",
+    "@testing-library/jest-dom": "7.0.1",
+    "@testing-library/react": "16.3.3",
+    "@testing-library/user-event": "14.6.9",
+    "@types/qrcode": "1.5.6",
+    "@types/react": "19.3.0",
+    "@types/react-dom": "19.3.0",
+    "@vitejs/plugin-react": "6.3.0",
+    "eslint": "10.14.0",
+    "eslint-config-prettier": "10.1.8",
+    "eslint-plugin-react-hooks": "7.1.1",
+    "globals": "17.14.0",
+    "jsdom": "31.0.0",
+    "typescript": "6.0.3",
+    "typescript-eslint": "8.72.2",
+    "vite": "8.3.8",
+    "vitest": "5.1.0",
+    "prettier": "3.10.0"
+  },
+  "packageManager": "pnpm@12.18.0",
+  "engines": {
+    "node": ">=22.18"
+  }
+}

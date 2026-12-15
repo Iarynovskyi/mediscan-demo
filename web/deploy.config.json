@@ -1,0 +1,4 @@
+{
+  "apiOrigin": "https://mediscan-demo-api.onrender.com",
+  "imageOrigins": ["https://*.backblazeb2.com"]
+}

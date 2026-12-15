@@ -1,0 +1,79 @@
+import { MantineProvider } from '@mantine/core';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { render } from '@testing-library/react';
+import type { ReactElement } from 'react';
+import { MemoryRouter } from 'react-router';
+
+import type { Me } from '../api/types';
+import { AuthProvider, ME_KEY } from '../auth/AuthProvider';
+import { theme } from '../theme';
+import { me as meFixture } from './fixtures';
+
+export function renderUi(
+  ui: ReactElement,
+  { route = '/', me, client }: { route?: string; me?: Me | null; client?: QueryClient } = {},
+) {
+  const qc = client ?? new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  qc.setQueryData(ME_KEY, me === undefined ? meFixture() : me);
+  return render(
+    <MantineProvider theme={theme} defaultColorScheme="dark" env="test">
+      <QueryClientProvider client={qc}>
+        <AuthProvider>
+          <MemoryRouter initialEntries={[route]}>{ui}</MemoryRouter>
+        </AuthProvider>
+      </QueryClientProvider>
+    </MantineProvider>,
+  );
+}
+
+type Reply = { status: number; body?: unknown };
+type Handler = unknown | ((body: unknown) => Reply | Promise<Reply>);
+
+export function mockFetch(routes: Record<string, Handler>, opts: { me?: Me | null } = {}) {
+  const all: Record<string, Handler> = {
+    '/api/auth/me':
+      opts.me === null
+        ? () => ({ status: 401, body: { message: 'Потрібно увійти' } })
+        : (opts.me ?? meFixture()),
+    'POST /api/auth/heartbeat': opts.me ?? meFixture(),
+    '/api/health/deep': {
+      status: 'ok',
+      db: { ok: true },
+      storage: { ok: true },
+      model: { ok: true, space: 'owner/mediscan-inference', connectMs: 900 },
+    },
+    '/api/changes': { now: new Date().toISOString(), removed: false, changes: [] },
+    ...routes,
+  };
+  const fn = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+    const url = new URL(String(input), 'http://localhost');
+    const method = (init?.method ?? 'GET').toUpperCase();
+    const h = all[`${method} ${url.pathname}`] ?? all[url.pathname];
+    if (h === undefined) return new Response(JSON.stringify({ message: 'не знайдено' }), { status: 404 });
+    let status = 200;
+    let body: unknown = h;
+    if (typeof h === 'function') {
+      const r = await (h as (b: unknown) => Reply | Promise<Reply>)(
+        typeof init?.body === 'string' ? JSON.parse(init.body) : init?.body,
+      );
+      status = r.status;
+      body = r.body;
+    }
+    if (status === 204) return new Response(null, { status });
+    return new Response(JSON.stringify(body ?? {}), {
+      status,
+      headers: { 'Content-Type': 'application/json' },
+    });
+  });
+  vi.stubGlobal('fetch', fn);
+  return fn;
+}
+
+export function calls(fn: ReturnType<typeof mockFetch>, method: string, path: string) {
+  return fn.mock.calls.filter(([u, init]) => {
+    const url = new URL(String(u), 'http://localhost');
+    return (
+      url.pathname === path && ((init as RequestInit | undefined)?.method ?? 'GET').toUpperCase() === method
+    );
+  });
+}

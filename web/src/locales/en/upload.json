@@ -1,0 +1,80 @@
+{
+  "stage": {
+    "uploaded": "Uploaded",
+    "analyzing": "Analysing…",
+    "done": "Done",
+    "doneRisk": "Done · {{risk}}",
+    "reviewed": "Reviewed by physician",
+    "unreliable": "Unreliable",
+    "retake": "Retake",
+    "failed": "Analysis error",
+    "error": "Error"
+  },
+  "size": {
+    "mb": "{{v}} MB",
+    "kb": "{{v}} KB"
+  },
+  "phonePhoto": "phone photo",
+  "patientStudies_one": "{{count}} study",
+  "patientStudies_few": "{{count}} studies",
+  "patientStudies_many": "{{count}} studies",
+  "patientStudies_other": "{{count}} studies",
+  "qrAria": "QR code: {{url}}",
+  "file": "File",
+  "open": "Open",
+  "viewImage": "View image",
+  "local": {
+    "sending": "Sending…",
+    "cancelled": "Cancelled",
+    "rejected": "Not accepted"
+  },
+  "title": "Image upload",
+  "intro": "Upload a frontal chest X-ray (JPEG or PNG). This is a public demo: do not upload images with names or other personal data.",
+  "drop": "Drop files here",
+  "dropHint": "JPEG or PNG · up to {{max}} MB · up to 5 files at once",
+  "choose": "Choose files",
+  "filesAria": "Image files",
+  "patient": {
+    "label": "Patient number in the system (for a repeat image)",
+    "placeholder": "P-…, or leave empty for a new patient"
+  },
+  "view": {
+    "label": "View",
+    "auto": "Detect automatically",
+    "hint": "If unsure, keep “Detect automatically”",
+    "loading": "Loading the image",
+    "notFound": "Image not found",
+    "loadFailed": "Could not load",
+    "onlyOwn": "You can view only images you uploaded yourself.",
+    "toUpload": "To upload",
+    "back": "Upload",
+    "title": "Image · patient {{patient}}",
+    "titleStudy": "Image · patient {{patient}} · study {{number}}",
+    "meta": "{{meta}} · uploaded {{date}}",
+    "viewLabel": "view {{view}}",
+    "quality": "Image quality",
+    "retakeHint": "If possible, retake the image and upload it again.",
+    "openStudy": "Open the study card",
+    "notStored": "The image is not stored.",
+    "alt": "Uploaded image, patient {{patient}}",
+    "doctorOnly": "Only physicians see the analysis results (risk, conditions, conclusion)."
+  },
+  "recent": "Recent uploads",
+  "recentEmpty": "Your uploads and their analysis status will appear here.",
+  "techNote": "Only physicians see the analysis results in the worklist. Here you see the status and image quality warnings.",
+  "phone": {
+    "title": "Take a photo with a phone",
+    "scan": "Scan the code with a phone on the hospital network. Photos go straight to this queue.",
+    "unreachable": "A phone will not open this address",
+    "localhost": "The address points to this computer (localhost). ",
+    "noHttps": "Without HTTPS the phone browser will not let you sign in or open the camera. ",
+    "enableHttps": "Enable HTTPS and set PUBLIC_URL to the server address on the hospital network (infra/tls/README.md).",
+    "howTitle": "How to photograph a screen",
+    "how1": "1. Hold the phone parallel to the screen.",
+    "how2": "2. The whole image in the frame, without the monitor edges.",
+    "how3": "3. No glare or moiré: switch off the light above the screen.",
+    "howNote": "If the photo is poor, the system warns and does not show a result."
+  },
+  "checkXray": "Check that this is an X-ray",
+  "demoLimits": "Demo limit: {{left}} of {{max}} images left this hour. Uploaded images are removed after {{days}} days."
+}

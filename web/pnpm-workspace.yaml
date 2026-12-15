@@ -1,0 +1,8 @@
+allowBuilds:
+  esbuild: false
+  '@parcel/watcher': false
+minimumReleaseAge: 1440
+minimumReleaseAgeExclude:
+  - prettier@3.10.0
+  - vite@8.3.8
+  - i18next@27.2.4
