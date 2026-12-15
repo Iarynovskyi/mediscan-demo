@@ -46,7 +46,11 @@ export function patientCodePrefixes(q: NumberQuery): string[] {
 
 export function searchWhere(text: string): Prisma.StudyWhereInput | null {
   const q = parseNumberQuery(text);
-  if (!q) return null;
+  if (!q) {
+    const name = text.replace(/\s+/g, ' ').trim();
+    if (name.length < 2) return null;
+    return { patient: { displayName: { contains: name, mode: 'insensitive' } } };
+  }
   const or: Prisma.StudyWhereInput[] = [];
   if (!q.patientOnly) for (const r of numberRanges(q)) or.push({ number: r });
   for (const prefix of patientCodePrefixes(q)) or.push({ patient: { code: { startsWith: prefix } } });

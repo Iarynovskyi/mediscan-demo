@@ -35,8 +35,7 @@ describe('вхід', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Увійти' }));
     expect(await screen.findByRole('alert')).toHaveTextContent('Неправильний логін або пароль');
     expect(screen.getByLabelText('Пароль')).toHaveValue('');
-    expect(screen.getByText(/Хмарне демо/)).toBeInTheDocument();
-    expect(screen.getByText(/Не є медичним виробом/)).toBeInTheDocument();
+    expect(document.body).not.toHaveTextContent(/Хмарне демо|Не є медичним виробом/);
   });
 
   it('демо-облікові записи: doctor / lab / admin з ролями, клік підставляє логін, паролів немає', async () => {
@@ -53,7 +52,6 @@ describe('вхід', () => {
     await userEvent.click(within(box).getByRole('button', { name: 'admin · адміністратор' }));
     expect(screen.getByLabelText('Логін')).toHaveValue('admin');
     expect(screen.getByLabelText('Пароль')).toHaveValue('');
-    expect(box).toHaveTextContent('Паролі видає автор демо.');
     expect(document.body.textContent).not.toMatch(/пароль:\s*\S|password:\s*\S/i);
   });
 
@@ -92,7 +90,6 @@ describe('вхід', () => {
     expect(homeFor(['admin'])).toBe('/admin');
     expect(homeFor(['admin', 'doctor'])).toBe('/');
     expect(canOpen('/studies/x?y=1', ['technician'])).toBe(false);
-    expect(canOpen('/about', ['technician'])).toBe(true);
     expect(afterLogin('/studies/x', ['doctor'])).toBe('/studies/x');
     expect(afterLogin('/studies/x', ['technician'])).toBe('/upload');
     expect(afterLogin('/admin', ['doctor'])).toBe('/');

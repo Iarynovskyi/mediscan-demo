@@ -11,10 +11,7 @@ import type {
   DeepHealth,
   Health,
   ModelCard,
-  AccuracySource,
-  InputCheck,
   PatientOption,
-  RadiologistMetrics,
   StudiesQuery,
   StudiesSummary,
   StudyDetail,
@@ -334,40 +331,4 @@ export function useAudit(f: AuditFilters, page: number, pageSize = 25) {
     queryFn: () => getJson<AuditPage>(`/api/audit?${p.toString()}`),
     placeholderData: keepPreviousData,
   });
-}
-
-export interface About {
-  version: string;
-  facility: string;
-  rules?: {
-    level: { likelyMin: number; displayMethod?: string; noFindingCapped?: boolean; nonPathology?: string[] };
-    risk: { critical: string[]; highProbability: number; nonPathology: string[]; generalSigns?: string[] };
-  };
-  lowAccuracy?: {
-    auroc: number;
-    minPositives?: number;
-    classes: string[];
-    perClass?: Record<string, { auroc: number; source: AccuracySource; positives: number | null }>;
-  };
-  model: {
-    run: string | null;
-    arch: string | null;
-    paramsM: number | null;
-    md5: string | null;
-    nlpDecoder: string | null;
-    inferenceVersion: string | null;
-    valMacroAuroc: number | null;
-    valImages: number | null;
-    testMacroAuroc: number | null;
-    testImages: number | null;
-    nihMacroAuroc10: number | null;
-    nihImages: number | null;
-    perClassTest: Record<string, number> | null;
-    radiologist?: RadiologistMetrics | null;
-    inputCheck?: InputCheck | null;
-  } | null;
-}
-
-export function useAbout() {
-  return useQuery({ queryKey: ['about'], queryFn: () => getJson<About>('/api/about'), staleTime: 300_000 });
 }

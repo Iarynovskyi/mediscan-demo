@@ -48,9 +48,14 @@ describe('ПІБ: псевдонім, а не текст', () => {
 });
 
 function memoryStore() {
-  const rows: { id: string; code: string; idHash: string; sex: string | null; birthYear: number | null }[] = [
-    { id: 'p1', code: 'П-0001', idHash: 'x', sex: null, birthYear: null },
-  ];
+  const rows: {
+    id: string;
+    code: string;
+    idHash: string;
+    sex: string | null;
+    birthYear: number | null;
+    displayName: string | null;
+  }[] = [{ id: 'p1', code: 'П-0001', idHash: 'x', sex: null, birthYear: null, displayName: null }];
   const store: PatientStore = {
     findByCode: async (code) => rows.find((r) => r.code === code) ?? null,
     findByHash: async (h) => rows.find((r) => r.idHash === h) ?? null,
@@ -69,7 +74,7 @@ function memoryStore() {
 }
 
 describe('пацієнт: знайти або створити', () => {
-  it('за ПІБ: перший раз створюється, вдруге той самий; ім’я в базу не потрапляє', async () => {
+  it('за ПІБ: перший раз створюється, вдруге той самий, введене ім’я стає відображуваним', async () => {
     const { rows, store } = memoryStore();
     const meta = parseUploadMeta({ patientName: 'Тест Пацієнт', sex: 'F', birthYear: 1961 }, NOW);
     if (isApiErrorBody(meta)) throw new Error(meta.code);
@@ -79,8 +84,8 @@ describe('пацієнт: знайти або створити', () => {
     expect('patient' in b && b.created).toBe(false);
     expect('patient' in a && 'patient' in b && a.patient.id === b.patient.id).toBe(true);
     expect(rows).toHaveLength(2);
-    expect(rows[1]).toMatchObject({ sex: 'F', birthYear: 1961 });
-    expect(JSON.stringify(rows)).not.toContain('Тест');
+    expect(rows[1]).toMatchObject({ sex: 'F', birthYear: 1961, displayName: 'Тест Пацієнт' });
+    expect(rows[1].idHash).not.toContain('Тест');
   });
 
   it('за кодом: існуючий знаходиться, порожні стать і рік доповнюються; невідомий код: 404', async () => {

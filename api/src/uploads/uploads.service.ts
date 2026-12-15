@@ -139,6 +139,7 @@ export class UploadsService {
   ): PatientOptionDto {
     return {
       code: p.code,
+      name: p.displayName,
       studies: p.studies.length,
       lastStudyAt: p.studies[0]?.receivedAt ?? null,
       sex: p.sex,
@@ -148,6 +149,16 @@ export class UploadsService {
   }
 
   async patients(search: string): Promise<PatientOptionDto[]> {
+    const name = search.replace(/\s+/g, ' ').trim();
+    if (name.length >= 2 && !/\d/.test(name)) {
+      const byName = await this.prisma.patient.findMany({
+        where: { displayName: { contains: name, mode: 'insensitive' } },
+        orderBy: { createdAt: 'desc' },
+        take: 10,
+        include: { studies: { select: { receivedAt: true }, orderBy: { receivedAt: 'desc' } } },
+      });
+      return byName.map((p) => this.option(p, 'name'));
+    }
     const digits = search.replace(/\D/g, '');
     const rows = await this.prisma.patient.findMany({
       where: digits ? { code: { contains: digits } } : {},
@@ -313,6 +324,7 @@ export class UploadsService {
       device: u.device,
       sizeBytes: u.sizeBytes,
       patientCode: u.patient.code,
+      patientName: u.patient.displayName,
       studyId: s?.id ?? null,
       numberLabel: s ? studyLabel(s.number) : null,
       stage,

@@ -52,6 +52,57 @@ const steel: MantineColorsTuple = [
   STEEL.selectedBg,
 ];
 
+export const MUTED: Record<'red' | 'yellow' | 'orange' | 'green', MantineColorsTuple> = {
+  red: [
+    '#fbf1f0',
+    '#f3dedb',
+    '#e7bdb8',
+    '#d99a93',
+    '#cc7c74',
+    '#bd6a62',
+    '#a85d56',
+    '#924f49',
+    '#7b433e',
+    '#653833',
+  ],
+  yellow: [
+    '#fbf7ea',
+    '#f2ead0',
+    '#e5d6a5',
+    '#d7c27a',
+    '#c4ae68',
+    '#b39f5e',
+    '#a08a45',
+    '#87753b',
+    '#6f6031',
+    '#584c27',
+  ],
+  orange: [
+    '#fbf3ec',
+    '#f2e2d3',
+    '#e4c4a7',
+    '#d6a67c',
+    '#c49068',
+    '#b4825e',
+    '#a17046',
+    '#885f3c',
+    '#6f4e32',
+    '#573e28',
+  ],
+  green: [
+    '#eef6f1',
+    '#d9eae0',
+    '#b5d4c2',
+    '#8fbea2',
+    '#72ac8a',
+    '#5f9a77',
+    '#53876a',
+    '#46735a',
+    '#3a604b',
+    '#2e4d3c',
+  ],
+};
+
 const variantColorResolver: VariantColorsResolver = (input) => {
   const base = defaultVariantColorsResolver(input);
   const primary = !input.color || input.color === 'steel' || input.color === input.theme.primaryColor;
@@ -68,7 +119,7 @@ const variantColorResolver: VariantColorsResolver = (input) => {
 export const theme = createTheme({
   primaryColor: 'steel',
   primaryShade: { light: 6, dark: 6 },
-  colors: { dark, steel },
+  colors: { dark, steel, ...MUTED },
   variantColorResolver,
   fontFamily: 'Inter, system-ui, -apple-system, "Segoe UI", sans-serif',
   fontSizes: { xs: '12px', sm: '13px', md: '14px', lg: '16px', xl: '18px' },

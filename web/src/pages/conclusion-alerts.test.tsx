@@ -92,8 +92,10 @@ describe('список: лічильники й назви', () => {
     renderUi(<WorklistPage live="live" />);
     expect(await screen.findByRole('tab', { name: 'Основна черга · 1' })).toBeInTheDocument();
     expect(screen.getByRole('tab', { name: 'Ненадійні знімки · 0' })).toBeInTheDocument();
-    const search = screen.getByRole('textbox', { name: /Пошук за номером дослідження або кодом пацієнта/ });
-    expect(search).toHaveAttribute('placeholder', '№ дослідження або код пацієнта (П-0187)');
+    const search = screen.getByRole('textbox', {
+      name: /Пошук за номером дослідження, кодом або ім’ям пацієнта/,
+    });
+    expect(search).toHaveAttribute('placeholder', '№ дослідження, код або ім’я пацієнта');
   });
 
   it('кнопки станів мають доступну назву: стан, рівень, ймовірність, дія', async () => {

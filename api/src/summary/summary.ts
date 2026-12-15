@@ -30,11 +30,7 @@ function reasons(lang: Lang, warnings: InputWarning[]): string {
         .trim()
         .replace(/[.\s]+$/, ''),
     )
-    .join('; ');
-}
-
-export function summaryNote(lang: Lang = DEFAULT_LANG): string {
-  return SUMMARY_TEMPLATES[lang].note;
+    .join(', ');
 }
 
 export function buildSummary(

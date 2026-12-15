@@ -29,7 +29,6 @@
     "rejected": "Not accepted"
   },
   "title": "Image upload",
-  "intro": "Add images, fill in the patient details and send them for analysis. Nothing reaches the server until you send.",
   "drop": "Drop files here",
   "dropHint": "JPEG or PNG · up to {{max}} MB · several files at once",
   "choose": "Choose files",
@@ -61,7 +60,6 @@
   },
   "recent": "Recent uploads",
   "recentEmpty": "Your uploads and their analysis status will appear here.",
-  "techNote": "Only physicians see the analysis results in the worklist. Here you see the status and image quality warnings.",
   "phone": {
     "title": "Take a photo with a phone",
     "scan": "Phone photos go for analysis after “Send” and appear under “Sent”.",
@@ -72,7 +70,6 @@
     "how1": "1. Hold the phone parallel to the screen.",
     "how2": "2. The whole image in the frame, without the monitor edges.",
     "how3": "3. No glare or moiré: switch off the light above the screen.",
-    "howNote": "If the photo is poor, the system warns and does not show a result.",
     "button": "Use phone camera",
     "modalTitle": "Phone camera",
     "step1": "Scan the QR code with the phone camera.",
@@ -83,11 +80,10 @@
   "dropMore": "Add more images",
   "patientFound": "Patient {{code}} found: {{count}} studies",
   "patientNew": "No such patient yet: a new number will be created",
-  "privacyHint": "Public demo — do not enter real patient personal data.",
+  "privacyHint": "Do not enter real patient personal data: this is a public demo.",
   "sent": {
     "link": "My sent images →",
     "title": "Sent images",
-    "intro": "Images you sent for analysis and their status.",
     "batch_one": "{{count}} image just sent, it is at the top of the list.",
     "batch_other": "{{count}} images just sent, they are at the top of the list.",
     "more": "+ Add more",

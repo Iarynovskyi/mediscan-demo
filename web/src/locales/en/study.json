@@ -13,19 +13,19 @@
     "generalStrong": "a general sign with probability ≥ {{high}} (on its own not “Priority”): {{list}}"
   },
   "levelNote": {
-    "none": "Not above “possible” because the model found a possible pathology.",
-    "possible_one": "Not above “possible” because the model found a possible pathology: {{list}}.",
-    "possible_few": "Not above “possible” because the model found possible pathologies: {{list}}.",
-    "possible_many": "Not above “possible” because the model found possible pathologies: {{list}}.",
-    "possible_other": "Not above “possible” because the model found possible pathologies: {{list}}.",
-    "any_one": "Not above “possible” because the model found a pathology: {{list}}.",
-    "any_few": "Not above “possible” because the model found pathologies: {{list}}.",
-    "any_many": "Not above “possible” because the model found pathologies: {{list}}.",
-    "any_other": "Not above “possible” because the model found pathologies: {{list}}."
+    "none": "Not above “possible” because a possible pathology was found.",
+    "possible_one": "Not above “possible” because a possible pathology was found: {{list}}.",
+    "possible_few": "Not above “possible” because possible pathologies were found: {{list}}.",
+    "possible_many": "Not above “possible” because possible pathologies were found: {{list}}.",
+    "possible_other": "Not above “possible” because possible pathologies were found: {{list}}.",
+    "any_one": "Not above “possible” because a pathology was found: {{list}}.",
+    "any_few": "Not above “possible” because pathologies were found: {{list}}.",
+    "any_many": "Not above “possible” because pathologies were found: {{list}}.",
+    "any_other": "Not above “possible” because pathologies were found: {{list}}."
   },
   "lowAccuracy": {
     "badge": "low accuracy",
-    "hint": "Low model accuracy for this condition: AUROC {{auroc}} ({{source}}) is below {{limit}}, the model is often wrong; judge by the image, not by the level."
+    "hint": "The system is often wrong on this condition. Judge by the image."
   },
   "dynamics": {
     "label": {
@@ -51,29 +51,27 @@
     "all_few": "All {{count}} conditions",
     "all_many": "All {{count}} conditions",
     "all_other": "All {{count}} conditions",
-    "note": "Model probabilities are compared, not the images themselves. Change thresholds (±15 p.p.) are a heuristic."
+    "note": "Probabilities are compared, not the images. The ±15 p.p. change threshold is a rule of thumb."
   },
   "triage": {
     "region": "Triage",
     "failed": "Analysis failed",
-    "failedText": "{{error}}. Review the image without the model.",
-    "analyzing": "The image was received; the model is analysing it. The result will appear by itself.",
+    "failedText": "{{error}}. Review the image manually.",
+    "analyzing": "The image was received and is being analysed. The result will appear by itself.",
     "threshold": "“Can wait” threshold {{threshold}}.",
     "thresholdSens": "“Can wait” threshold {{threshold}} (sensitivity {{sens}}).",
     "noClearFindings": "No obvious findings, but a normal study is not confirmed.",
-    "qualityOk": "Image quality: no remarks.",
-    "quality": "Image quality:",
     "severe": " (critical)",
-    "checkXray": "Check that this is an X-ray: the model is not sure the image is a chest X-ray. The analysis was run.",
-    "modelDown": "Model service unavailable, the analysis will start as soon as it is back. The image can be viewed now."
+    "checkXray": "Check that this is a chest X-ray. The analysis was run.",
+    "modelDown": "Analysis is temporarily unavailable and will start once the service is back. The image can be viewed now.",
+    "why": "Why?"
   },
   "conditions": {
     "region": "Conditions",
     "title": "Conditions",
-    "legend": "level · click: heatmap · your rating",
-    "probabilityHint": "Calibrated probability. “Likely”: from 50%; “possible”: above the display threshold for this condition (for rare conditions 15-30% is already well above the usual frequency), but below 50%.",
+    "probabilityHint": "Calibrated probability. “Likely” from 50%. “Possible” is above the display threshold for this condition but below 50%. For rare conditions 15-30% is already well above the usual frequency.",
     "buttonLabel": "{{name}}: {{level}}, {{pct}}{{low}}. Show heatmap",
-    "lowAccuracyAria": ", low model accuracy",
+    "lowAccuracyAria": ", low accuracy",
     "noMain": "No conditions that affect the risk and no “likely” ones.",
     "collapse": "Show main only",
     "showAll_one": "Show all {{count}} condition",
@@ -90,9 +88,9 @@
   },
   "demoTruth": {
     "title": "NIH labels (demo)",
-    "unmapped": " (outside the model’s conditions: {{list}})",
-    "none": "No discrepancies: no shared labels and the model found nothing.",
-    "row": "{{name}}: model: {{level}}, NIH: {{truth}}",
+    "unmapped": " (outside the system’s conditions: {{list}})",
+    "none": "No discrepancies: no shared labels and nothing was found.",
+    "row": "{{name}}: system: {{level}}, NIH: {{truth}}",
     "yes": "yes",
     "no": "no",
     "approximate": " (≈ Infiltration)",
@@ -102,17 +100,15 @@
       "false_alarm": "false alarm",
       "negative": "-"
     },
-    "note": "For demonstration only: NIH labels were extracted from report texts automatically and are also wrong sometimes. In a hospital this panel is off (DEMO_SHOW_TRUTH)."
+    "note": "NIH labels were extracted from report texts automatically and can be wrong too."
   },
   "conclusion": {
     "region": "Conclusion",
-    "noModelText": "The model did not produce a text.",
+    "noModelText": "No text was generated.",
     "contradicts": "Contradicts the classifier: {{list}} (“likely”)",
     "tabTemplate": "Template conclusion",
-    "tabModel": "Model report (EN, draft)",
-    "summaryNote": "Generated from a template using the classification results.",
+    "tabModel": "Automatic report (EN)",
     "noText": "No text.",
-    "modelNote": "Generated by the model, needs checking.",
     "flagged_one": " {{count}} sentence contradicting the classifier is highlighted.",
     "flagged_few": " {{count}} sentences contradicting the classifier are highlighted.",
     "flagged_many": " {{count}} sentences contradicting the classifier are highlighted.",
@@ -126,7 +122,7 @@
       "inconsistent": "contradicts the classifier"
     },
     "doctor": "Physician’s conclusion",
-    "doctorHint": "The initial text is the template in {{lang}}; edit or add to it",
+    "doctorHint": "The initial text is the template in {{lang}}. Edit or add to it",
     "doctorPlaceholder": "Edit or add to the conclusion",
     "rejectedInText": "The conclusion mentions a condition you disagreed with: {{list}}. You edited the text manually, so it does not change by itself, correct it if needed.",
     "confirmed": "Confirmed by physician {{login}} at {{time}}. The study stays in the list with the status “Reviewed”.",
@@ -142,14 +138,14 @@
   },
   "unconfirm": {
     "button": "Revoke confirmation",
-    "text": "The study returns to work; the conclusion and ratings are kept. The reason goes to the audit log.",
+    "text": "The study returns to work. The conclusion and ratings are kept, the reason goes to the audit log.",
     "until": " The author can revoke it until {{time}} the next day.",
     "reason": "Reason",
     "placeholder": "For example: refining the conclusion after a consultation"
   },
   "pdf": {
     "export": "Export PDF",
-    "afterConfirm": "The PDF is available once there is a model result or a confirmed conclusion",
+    "afterConfirm": "The PDF is available once there is an analysis result or a confirmed conclusion",
     "lang": {
       "en": "PDF: English",
       "uk": "PDF: Українська"
@@ -172,8 +168,6 @@
     "title": "Patient {{patient}} · study {{number}} · {{view}} · {{date}}",
     "previous": "previous image: {{when}} ({{number}})",
     "firstImage": "the patient’s first image",
-    "model": "model",
-    "modelDetails": "Model {{model}}, thresholds {{method}}, analysis {{sec}} s",
     "sex": {
       "F": "female",
       "M": "male"
@@ -205,7 +199,7 @@
     "zoomIn": "Zoom in",
     "zoomOut": "Zoom out",
     "pan": "Pan: drag the image",
-    "panHint": "Drag the image with the mouse; wheel: zoom; double-click: fit",
+    "panHint": "Drag the image with the mouse, scroll to zoom, double-click to fit",
     "windowing": "Brightness / contrast",
     "brightness": "Brightness {{pct}}%",
     "brightnessAria": "Brightness",
@@ -223,7 +217,7 @@
     "altHeatmap": "Image {{number}}, heatmap: {{name}}",
     "aria": "{{alt}}. Keys: + and - zoom, arrows pan, 0 resets, I inverts",
     "loadError": "Could not load the image",
-    "maskError": "Heatmap unavailable (the model service is not responding)"
+    "maskError": "Heatmap unavailable"
   },
   "heatmap": {
     "label": "Heatmap:",
@@ -232,7 +226,15 @@
     "hint": "(click a condition on the right)",
     "opacity": "Overlay",
     "off": "Off",
-    "modelDown": "Model service unavailable, the heatmap is temporarily unavailable",
+    "modelDown": "The heatmap is temporarily unavailable",
     "noneShown": "No findings at the “possible” or “likely” level, no heatmap added"
+  },
+  "riskShort": {
+    "critical": "Likely critical condition: {{list}}.",
+    "strong": "High probability: {{list}}.",
+    "criticalPossible": "Possible critical condition: {{list}}.",
+    "likely": "Likely finding: {{list}}.",
+    "general": "Strong general sign: {{list}}.",
+    "possible": "Possible finding: {{list}}."
   }
 }

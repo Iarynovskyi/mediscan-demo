@@ -1,7 +1,6 @@
 import i18next from 'i18next';
 import { initReactI18next } from 'react-i18next';
 
-import enAbout from '../locales/en/about.json';
 import enAdmin from '../locales/en/admin.json';
 import enAuth from '../locales/en/auth.json';
 import enCommon from '../locales/en/common.json';
@@ -10,7 +9,6 @@ import enStats from '../locales/en/stats.json';
 import enStudy from '../locales/en/study.json';
 import enUpload from '../locales/en/upload.json';
 import enWorklist from '../locales/en/worklist.json';
-import ukAbout from '../locales/uk/about.json';
 import ukAdmin from '../locales/uk/admin.json';
 import ukAuth from '../locales/uk/auth.json';
 import ukCommon from '../locales/uk/common.json';
@@ -23,17 +21,7 @@ import ukWorklist from '../locales/uk/worklist.json';
 export const LANGS = ['en', 'uk'] as const;
 export type Lang = (typeof LANGS)[number];
 export const DEFAULT_LANG: Lang = 'en';
-export const NAMESPACES = [
-  'common',
-  'worklist',
-  'study',
-  'upload',
-  'mobile',
-  'stats',
-  'admin',
-  'about',
-  'auth',
-];
+export const NAMESPACES = ['common', 'worklist', 'study', 'upload', 'mobile', 'stats', 'admin', 'auth'];
 
 export const INTL_LOCALE: Record<Lang, string> = { en: 'en-GB', uk: 'uk-UA' };
 
@@ -48,7 +36,6 @@ export const resources = {
     mobile: enMobile,
     stats: enStats,
     admin: enAdmin,
-    about: enAbout,
     auth: enAuth,
   },
   uk: {
@@ -59,7 +46,6 @@ export const resources = {
     mobile: ukMobile,
     stats: ukStats,
     admin: ukAdmin,
-    about: ukAbout,
     auth: ukAuth,
   },
 } as const;

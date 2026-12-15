@@ -99,6 +99,7 @@ export class StudyListItemDto {
   @ApiProperty() number!: number;
   @ApiProperty({ example: '№0042' }) numberLabel!: string;
   @ApiProperty({ example: 'П-0017' }) patientCode!: string;
+  @ApiPropertyOptional({ description: 'як ввів лаборант; для демо-набору null' }) patientName!: string | null;
   @ApiPropertyOptional({ enum: ['F', 'M'] }) patientSex!: string | null;
   @ApiPropertyOptional() patientBirthYear!: number | null;
   @ApiPropertyOptional({ description: 'примітка з форми завантаження' }) note!: string | null;
@@ -283,8 +284,8 @@ export class StudyDetailDto extends StudyListItemDto {
   @ApiPropertyOptional({
     description: 'службове речення про автоматичний шаблон; окрема примітка, не частина висновку',
   })
-  summaryNote!: string | null;
-  @ApiPropertyOptional({ type: ReportEnDto }) reportEn!: ReportEnDto | null;
+  @ApiPropertyOptional({ type: ReportEnDto })
+  reportEn!: ReportEnDto | null;
   @ApiPropertyOptional({ type: PreviousStudyDto })
   previous!: PreviousStudyDto | null;
   @ApiPropertyOptional({ type: DynamicsDto }) dynamics!: DynamicsDto | null;

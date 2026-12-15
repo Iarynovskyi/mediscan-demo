@@ -8,7 +8,6 @@ import { PAGE_ROLES } from './auth/access';
 import { RequireAuth } from './auth/RequireAuth';
 import { SessionWatcher } from './auth/SessionWatcher';
 import { CriticalAlerts } from './components/CriticalAlerts';
-import { Disclaimer } from './components/Disclaimer';
 import { Layout } from './components/Layout';
 import { ChangePasswordPage } from './pages/ChangePasswordPage';
 import { LoginPage } from './pages/LoginPage';
@@ -21,7 +20,6 @@ const StudyPage = lazy(() => import('./pages/StudyPage').then((m) => ({ default:
 const StatsPage = lazy(() => import('./pages/StatsPage').then((m) => ({ default: m.StatsPage })));
 const AdminPage = lazy(() => import('./pages/AdminPage').then((m) => ({ default: m.AdminPage })));
 const MobilePage = lazy(() => import('./pages/MobilePage').then((m) => ({ default: m.MobilePage })));
-const AboutPage = lazy(() => import('./pages/AboutPage').then((m) => ({ default: m.AboutPage })));
 
 function Lazy({ children }: { children: ReactNode }) {
   const { t } = useTranslation();
@@ -50,7 +48,6 @@ function NotFound() {
     <div style={{ padding: 28, display: 'flex', flexDirection: 'column', gap: 12 }}>
       <h1 style={{ margin: 0, fontSize: 20 }}>{t('notFound.title')}</h1>
       <a href="/">{t('notFound.toWorklist')}</a>
-      <Disclaimer />
     </div>
   );
 }
@@ -142,16 +139,6 @@ function SignedIn() {
                 </Lazy>
               </Layout>
             </RequireAuth>
-          }
-        />
-        <Route
-          path="/about"
-          element={
-            <Layout live={live}>
-              <Lazy>
-                <AboutPage />
-              </Lazy>
-            </Layout>
           }
         />
         <Route path="*" element={<NotFound />} />

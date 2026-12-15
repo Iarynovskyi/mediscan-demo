@@ -28,9 +28,23 @@ describe('словники api і web', () => {
       }
       for (const k of ['high', 'mid', 'low']) expect(server[`risk.${k}`]).toBe(web.risk[k]);
       expect(server['rule.levelDisplay']).toBe(web.rules.levelDisplay);
-      expect(server['pdf.disclaimer']).toBe(web.disclaimer);
+      expect(server['rule.level']).toBe(web.rules.level);
+      expect(server['rule.noFindingCap']).toBe(web.rules.noFindingCap);
     },
   );
+
+  it('PDF: один короткий рядок-застереження', () => {
+    expect(MESSAGES.uk['pdf.disclaimer']).toBe('Не є медичним виробом.');
+    expect(MESSAGES.en['pdf.disclaimer']).toBe('Not a medical device.');
+  });
+
+  it('тексти без довгого тире й крапки з комою, без назви моделі', () => {
+    for (const dict of Object.values(MESSAGES))
+      for (const [k, v] of Object.entries(dict)) {
+        expect([k, v]).not.toEqual([k, expect.stringMatching(/[—–;]/)]);
+        expect([k, v]).not.toEqual([k, expect.stringMatching(/run_\d|convnext|\{\{model\}\}/i)]);
+      }
+  });
 
   it('ключі en і uk однакові', () => {
     expect(Object.keys(MESSAGES.uk).sort()).toEqual(Object.keys(MESSAGES.en).sort());

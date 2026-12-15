@@ -49,7 +49,7 @@ describe('стан системи: один рядок-індикатор', () =
     expect(row).toHaveTextContent('Усе працює');
     await userEvent.hover(row);
     const details = await screen.findByTestId('system-status-details');
-    expect(details).toHaveTextContent('Модель (HF Space) готова');
+    expect(details).toHaveTextContent('Аналіз працює');
     expect(details).toHaveTextContent('Оновлення кожні 3 с');
     expect(screen.queryByTestId('model-down-banner')).not.toBeInTheDocument();
   });
@@ -63,8 +63,8 @@ describe('стан системи: один рядок-індикатор', () =
   });
 
   it.each([
-    ['uk', 'Модель недоступна', 'Сервіс моделі недоступний, аналіз нових знімків призупинено'],
-    ['en', 'Model unavailable', 'Model service unavailable, analysis of new images is paused'],
+    ['uk', 'Аналіз недоступний', 'Аналіз нових знімків тимчасово призупинено'],
+    ['en', 'Analysis unavailable', 'Analysis of new images is paused'],
   ] as const)('червона: модель недоступна: рядок і банер угорі сторінки (%s)', async (lang, row, banner) => {
     await i18n.changeLanguage(lang);
     renderLayout(MODEL_DOWN, 'live', lang);
@@ -112,10 +112,10 @@ describe('картка без сервісу моделі', () => {
       { route: `/studies/${d.id}` },
     );
     expect(await screen.findByTestId('heatmap-unavailable')).toHaveTextContent(
-      'Сервіс моделі недоступний, теплова карта тимчасово недоступна',
+      'Теплова карта тимчасово недоступна',
     );
     expect(screen.getByTestId('triage-waiting')).toHaveTextContent(
-      'Сервіс моделі недоступний, аналіз почнеться, щойно він запрацює',
+      'Аналіз тимчасово недоступний і почнеться, щойно сервіс запрацює',
     );
     expect(screen.getByRole('img', { name: /Знімок/ }).querySelector('img')).toHaveAttribute(
       'src',

@@ -105,7 +105,7 @@ describe('сторінка «Завантаження»: чернетки', () =
     expect(within(cards[0]).getByTestId('draft-state')).toHaveTextContent('чернетка');
     expect(within(cards[0]).getByLabelText('Дата знімка')).toHaveValue(localDate());
     expect(within(cards[0]).getByTestId('privacy-hint')).toHaveTextContent(
-      'Публічне демо — не вводьте справжні персональні дані пацієнтів.',
+      'Не вводьте справжні персональні дані пацієнтів: це публічне демо.',
     );
     expect(screen.getByTestId('submit-drafts')).toHaveTextContent('Відправити на аналіз (2)');
     await user.click(within(cards[1]).getByRole('button', { name: 'Повернути на 90°' }));
@@ -314,7 +314,6 @@ describe('відправлені знімки', () => {
       '/uploads/up-1',
     );
     expect(screen.queryByRole('link', { name: 'Відкрити' })).not.toBeInTheDocument();
-    expect(screen.getByText(/Результати аналізу бачить лише лікар/)).toBeInTheDocument();
   });
 
   it('лікар: «Відкрити» веде на картку дослідження', async () => {
@@ -472,7 +471,6 @@ describe('картка: нові знімки й історія', () => {
     const d = detail({
       status: 'reviewed',
       review: review({ confirmed: { login: 'radiolog1', at: new Date().toISOString() }, editable: false }),
-      summaryNote: 'Шаблон висновку сформовано автоматично за результатами класифікації (14 станів).',
       newImagesAfterReview: { count: 2, at: '2026-11-12T08:15:00Z' },
       analysisHistory: [
         {
@@ -509,6 +507,7 @@ describe('картка: нові знімки й історія', () => {
     expect(note).toHaveTextContent('Повторний аналіз: надійшла краща проєкція (бічна → PA)');
     expect(note).not.toHaveTextContent('PACS');
     expect(screen.queryByRole('button', { name: 'Відкрити в OHIF' })).not.toBeInTheDocument();
-    expect(screen.getByTestId('summary-note')).toHaveTextContent('Шаблон висновку сформовано автоматично');
+    expect(screen.queryByTestId('summary-note')).toBeNull();
+    expect(document.body).not.toHaveTextContent('Шаблон висновку сформовано автоматично');
   });
 });

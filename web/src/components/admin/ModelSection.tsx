@@ -1,14 +1,12 @@
-import { Alert, Skeleton } from '@mantine/core';
+import { Alert } from '@mantine/core';
 import { useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { errorText, send, useAnalysisSettings, useModelCard } from '../../api/client';
-import { InputCheck } from '../InputCheck';
-import { RadiologistMetrics } from '../RadiologistMetrics';
 import type { AnalysisSettingsState } from '../../api/types';
 import { intlLocale } from '../../i18n';
-import { dateTimeLabel, num } from '../../lib/format';
+import { dateTimeLabel } from '../../lib/format';
 
 export const METHODS = ['f1', 'youden', 'spec90'] as const;
 export const DISPLAY_METHODS = ['spec90', 'risk'] as const;
@@ -21,7 +19,6 @@ const pct = (x: number | undefined | null, d = 0) =>
         minimumFractionDigits: d,
         maximumFractionDigits: d,
       }).format(x);
-const f3 = (x: number | null | undefined) => (typeof x === 'number' ? num(x, 3) : '-');
 
 function Choice({
   on,
@@ -56,7 +53,7 @@ function Choice({
 export function ModelSection() {
   const { t } = useTranslation('admin');
   const qc = useQueryClient();
-  const { data: m, isLoading } = useModelCard();
+  const { data: m } = useModelCard();
   const { data: st } = useAnalysisSettings();
   const [error, setError] = useState<string | null>(null);
   const [saved, setSaved] = useState<string | null>(null);
@@ -84,53 +81,6 @@ export function ModelSection() {
   const points = m?.triagePoints ?? {};
   return (
     <>
-      <section aria-label={t('model.title')} className="ms-admin-card">
-        <h2 style={{ margin: 0, fontSize: 16, fontWeight: 700 }}>{t('model.title')}</h2>
-        {isLoading ? (
-          <Skeleton height={120} />
-        ) : !m?.available ? (
-          <Alert color="red" variant="light" title={t('model.unavailable')}>
-            {m?.error ?? t('model.noAnswer')}
-          </Alert>
-        ) : (
-          <dl className="ms-dl" data-testid="model-card">
-            <dt>{t('model.classifier')}</dt>
-            <dd>
-              {t('model.classifierValue', { arch: m.classifier?.arch ?? '-' })}
-              {m.classifier?.paramsM ? t('model.params', { n: num(m.classifier.paramsM, 2) }) : ''}
-            </dd>
-            <dt>{t('model.text')}</dt>
-            <dd>
-              {m.nlp?.decoder ? t('model.decoder', { decoder: m.nlp.decoder }) : '-'}
-              {m.nlp?.loaded === false ? t('model.notLoaded') : ''}
-            </dd>
-            <dt>{t('model.aurocAuto')}</dt>
-            <dd>
-              {f3(m.metrics?.valMacroAuroc)} / {f3(m.metrics?.testMacroAuroc)} /{' '}
-              {f3(m.metrics?.nihMacroAuroc10)}
-              <span style={{ color: 'var(--ms-muted)' }}>{t('model.nihNote')}</span>
-            </dd>
-            <dt>{t('model.bundle')}</dt>
-            <dd style={{ overflowWrap: 'anywhere' }}>
-              {m.classifier?.run ?? '-'} · md5 {m.classifier?.weightsMd5?.slice(0, 8) ?? '-'}
-              {m.runtimeInSync === false && (
-                <span style={{ color: 'var(--ms-high-fg)' }}>{t('model.runtimeMismatch')}</span>
-              )}
-            </dd>
-            <dt>{t('model.service')}</dt>
-            <dd>
-              {t('model.serviceValue', {
-                version: m.inferenceVersion ?? '-',
-                device: m.device?.toUpperCase() ?? '-',
-                guard: m.guardVersion ?? '-',
-              })}
-            </dd>
-          </dl>
-        )}
-        {m?.available && m.radiologist && <RadiologistMetrics r={m.radiologist} />}
-        {m?.available && m.inputCheck && <InputCheck c={m.inputCheck} />}
-      </section>
-
       <section aria-label={t('threshold.title')} className="ms-admin-card">
         <h2 style={{ margin: 0, fontSize: 16, fontWeight: 700 }}>{t('threshold.title')}</h2>
         <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>

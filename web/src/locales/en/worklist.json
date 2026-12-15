@@ -1,7 +1,7 @@
 {
   "score": {
     "label": "score {{score}}",
-    "hint": "Score = 1 - P(no finding): the higher it is, the more likely the image shows something. Within a risk group the list is sorted by score (descending), then by time of arrival."
+    "hint": "Score = 1 - P(no finding). The higher it is, the more likely the image shows something. Within a risk group the list is sorted by score, then by time of arrival."
   },
   "minutes": "{{m}} min",
   "hoursMinutes": "{{h}} h {{m}} min",
@@ -21,7 +21,7 @@
   },
   "findings": {
     "analyzing": "Analysis in progress…",
-    "failed": "Analysis failed, review without the model needed",
+    "failed": "Analysis failed, manual review needed",
     "unreliable": "{{reasons}}: no result shown",
     "unreliableNoReason": "No result shown",
     "noClear": "No obvious findings, but a normal study is not confirmed",
@@ -39,13 +39,12 @@
     "all": "All"
   },
   "title": "Worklist",
-  "subtitle": "New images appear automatically",
   "connecting": " · connecting to updates…",
   "updating": " · updating…",
   "search": {
-    "aria": "Search by study number or patient code",
-    "placeholder": "Study no. or patient code (P-0187)",
-    "title": "№0043, 43, P-0187, П-0187, p187, with or without zeros; partial matches"
+    "aria": "Search by study number, patient code or name",
+    "placeholder": "Study no., patient code or name",
+    "title": "№0043, 43, P-0187, p187 or the patient name. With or without zeros, partial matches"
   },
   "uploadManual": "+ Upload manually",
   "tabs": {
@@ -53,21 +52,19 @@
     "unreliable": "Unreliable images"
   },
   "hideReviewed": "Hide reviewed",
-  "unreliableNote": "The system did not assess these images: poor quality or not a chest X-ray. A repeat image or manual review is needed.",
+  "unreliableNote": "Poor quality or not a chest X-ray. A repeat image or manual review is needed.",
   "loadError": "Could not load the list",
   "col": {
     "risk": "Risk",
     "patient": "Patient · study",
     "received": "Received",
     "source": "Source",
-    "findings": "Main model findings",
+    "findings": "Main findings",
     "status": "Status",
     "actions": "Actions",
     "view": "View"
   },
   "loading": "Loading the list",
   "emptySearch": "Nothing found",
-  "empty": "No studies yet. The NIH demo set will appear here once the server has analysed it.",
-  "footerDoctor": "Score = 1 - P(no finding); “can wait”: below the threshold chosen for the target sensitivity.",
-  "footerTech": "Only physicians see model results and conclusions."
+  "empty": "No studies yet."
 }

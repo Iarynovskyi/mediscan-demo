@@ -9,7 +9,7 @@ import type { LiveState } from '../api/events';
 import type { Risk, StudiesSummary, StudyListItem } from '../api/types';
 import { useAuth } from '../auth/AuthProvider';
 import { RiskBadge, ScoreHint, ScoreLabel, StatusBadge } from '../components/badges';
-import { Disclaimer } from '../components/Disclaimer';
+import { PatientName, patientText } from '../components/PatientName';
 import i18n from '../i18n';
 import {
   agoLabel,
@@ -21,7 +21,6 @@ import {
   timeLabel,
   viewLabel,
   warningText,
-  patientLabel,
 } from '../lib/format';
 
 type Queue = 'main' | 'unreliable';
@@ -159,10 +158,13 @@ function Row({ s, onOpen }: { s: StudyListItem; onOpen?: () => void }) {
   const { t } = useTranslation('worklist');
   if (!onOpen) {
     return (
-      <tr aria-label={`${patientLabel(s.patientCode)} ${s.numberLabel}`} style={{ cursor: 'default' }}>
+      <tr
+        aria-label={`${patientText(s.patientCode, s.patientName)} ${s.numberLabel}`}
+        style={{ cursor: 'default' }}
+      >
         <td>
           <span style={{ fontWeight: 600 }}>
-            {patientLabel(s.patientCode)} · {s.numberLabel}
+            <PatientName code={s.patientCode} name={s.patientName} /> · {s.numberLabel}
           </span>
         </td>
         <td style={{ color: 'var(--ms-text-soft)', whiteSpace: 'nowrap' }}>
@@ -186,7 +188,7 @@ function Row({ s, onOpen }: { s: StudyListItem; onOpen?: () => void }) {
       onKeyDown={(e) => {
         if (e.key === 'Enter') onOpen();
       }}
-      aria-label={`${patientLabel(s.patientCode)} ${s.numberLabel}`}
+      aria-label={`${patientText(s.patientCode, s.patientName)} ${s.numberLabel}`}
       style={s.reviewed ? { opacity: 0.72 } : undefined}
     >
       <td>
@@ -206,7 +208,7 @@ function Row({ s, onOpen }: { s: StudyListItem; onOpen?: () => void }) {
       <td>
         <div className="ms-patient-cell">
           <span style={{ fontWeight: 600 }}>
-            {patientLabel(s.patientCode)} · {s.numberLabel}
+            <PatientName code={s.patientCode} name={s.patientName} /> · {s.numberLabel}
           </span>
           <span style={{ color: 'var(--ms-muted)', fontSize: 12 }}>
             {viewLabel(s)} · {s.hasPrevious ? t('hasPrevious') : t('firstImage')}
@@ -288,11 +290,11 @@ export function WorklistPage({ live }: { live: LiveState }) {
       <header style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '12px 20px' }}>
         <div style={{ flex: '1 1 320px', display: 'flex', flexDirection: 'column', gap: 4 }}>
           <h1 style={{ margin: 0, fontSize: 24, fontWeight: 700 }}>{t('title')}</h1>
-          <span style={{ color: 'var(--ms-muted)' }}>
-            {t('subtitle')}
-            {live !== 'live' && t('connecting')}
-            {isFetching && !isLoading && t('updating')}
-          </span>
+          {(live !== 'live' || (isFetching && !isLoading)) && (
+            <span style={{ color: 'var(--ms-muted)' }}>
+              {live !== 'live' ? t('connecting') : t('updating')}
+            </span>
+          )}
         </div>
         <TextInput
           aria-label={t('search.aria')}
@@ -468,8 +470,6 @@ export function WorklistPage({ live }: { live: LiveState }) {
       </div>
 
       {pages > 1 && <Pagination total={pages} value={page} onChange={setPage} />}
-
-      <Disclaimer extra={doctor ? t('footerDoctor') : t('footerTech')} />
     </>
   );
 }

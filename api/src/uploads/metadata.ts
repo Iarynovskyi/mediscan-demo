@@ -56,6 +56,10 @@ export function parseUploadMeta(form: UploadMetaInput, now = new Date()): Upload
   };
 }
 
+export function displayNameOf(name: string): string {
+  return name.normalize('NFC').replace(/\s+/g, ' ').trim().slice(0, 120);
+}
+
 export function isApiErrorBody(v: UploadMeta | ApiErrorBody): v is ApiErrorBody {
   return 'code' in v && 'message' in v;
 }
@@ -65,13 +69,19 @@ interface PatientRow {
   code: string;
   sex: string | null;
   birthYear: number | null;
+  displayName: string | null;
 }
 
 export interface PatientStore {
   findByCode(code: string): Promise<PatientRow | null>;
   findByHash(idHash: string): Promise<PatientRow | null>;
-  create(data: { idHash: string; sex: string | null; birthYear: number | null }): Promise<PatientRow>;
-  update(id: string, data: { sex?: string; birthYear?: number }): Promise<PatientRow>;
+  create(data: {
+    idHash: string;
+    sex: string | null;
+    birthYear: number | null;
+    displayName: string;
+  }): Promise<PatientRow>;
+  update(id: string, data: { sex?: string; birthYear?: number; displayName?: string }): Promise<PatientRow>;
 }
 
 export type ResolvedPatient =
@@ -97,11 +107,17 @@ export async function resolvePatient(
     const idHash = patientNameHash(secret, meta.patientName!);
     patient = await store.findByHash(idHash);
     if (!patient) {
-      patient = await store.create({ idHash, sex: meta.sex, birthYear: meta.birthYear });
+      patient = await store.create({
+        idHash,
+        sex: meta.sex,
+        birthYear: meta.birthYear,
+        displayName: displayNameOf(meta.patientName!),
+      });
       created = true;
     }
   }
-  const fill: { sex?: string; birthYear?: number } = {};
+  const fill: { sex?: string; birthYear?: number; displayName?: string } = {};
+  if (!patient.displayName && meta.patientName) fill.displayName = displayNameOf(meta.patientName);
   if (!patient.sex && meta.sex) fill.sex = meta.sex;
   if (!patient.birthYear && meta.birthYear) fill.birthYear = meta.birthYear;
   if (!created && Object.keys(fill).length) patient = await store.update(patient.id, fill);

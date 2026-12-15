@@ -3,7 +3,6 @@
     "name": "MediScan",
     "tagline": "Chest X-ray assistant"
   },
-  "disclaimer": "Not a medical device. The physician makes the final decision.",
   "lang": {
     "label": "Language",
     "en": "EN",
@@ -51,8 +50,8 @@
     "reviewed": "Reviewed",
     "locked": "In review · {{login}}",
     "region": "System status",
-    "modelReady": "Model (HF Space) ready",
-    "modelDown": "Model unavailable",
+    "modelReady": "Analysis is running",
+    "modelDown": "Analysis unavailable",
     "live": "Updates every 3 s",
     "connecting": "Connecting…",
     "allOk": "All systems working",
@@ -60,7 +59,7 @@
     "someDown": "Service failure: details",
     "checking": "Checking status…",
     "storageDown": "Database or image storage unavailable",
-    "modelDownBanner": "Model service unavailable, analysis of new images is paused. Images and cards still open."
+    "modelDownBanner": "Analysis of new images is paused. Images and cards still open."
   },
   "source": {
     "seed": "NIH demo set",
@@ -83,7 +82,7 @@
   "relative": {
     "times": "{{x}}× more often than usual",
     "max": "10×+ more often than usual",
-    "hint": "Probability {{pct}}; usual prevalence of this condition {{prev}} (training data)."
+    "hint": "Probability {{pct}}, usual prevalence of this condition {{prev}}."
   },
   "roles": {
     "doctor": "physician",
@@ -111,17 +110,17 @@
     "colored": "Colour image: an X-ray should be greyscale. Possibly a photo of a screen or not an X-ray.",
     "not_xray_color": "Brightly coloured image. This does not look like an X-ray.",
     "not_frontal": "This does not look like a frontal (PA/AP) chest X-ray (lateral view or another image).",
-    "unusual_image": "The image differs substantially from the X-rays the model was trained on.",
+    "unusual_image": "The image differs substantially from typical chest X-rays.",
     "uniform": "The image is uniform (brightness range {{range}} of 255): there is no X-ray on it.",
     "no_structure": "No anatomical structure in the image (noise or a smooth gradient): this is not an X-ray.",
     "not_xray": "This does not look like an X-ray (a photo, document or another image), retake.",
     "maybe_not_xray": "Check that this is an X-ray: the image may not be a chest X-ray."
   },
   "rules": {
-    "level": "“Likely”: calibrated probability of at least {{likely}}; “possible”: above the threshold for the condition but below {{likely}}; otherwise “unlikely”.",
-    "levelDisplay": "The display threshold for “possible” is the stricter of the sorting threshold and the 90% specificity threshold; critical conditions are always shown at the sorting threshold.",
-    "noFindingCap": "“No finding” is never above “possible” if the model found at least one pathology (above its threshold).",
-    "percent": "Percentages are calibrated model probabilities.",
+    "level": "“Likely” means a calibrated probability of at least {{likely}}. “Possible” is above the threshold for the condition but below {{likely}}. Everything else is “unlikely”.",
+    "levelDisplay": "The display threshold for “possible” is the stricter of the sorting threshold and the 90% specificity threshold. Critical conditions are always shown at the sorting threshold.",
+    "noFindingCap": "“No finding” is never above “possible” if at least one pathology is above its threshold.",
+    "percent": "Percentages are calibrated probabilities.",
     "riskHigh": "“Priority”: a critical condition ({{critical}}) at “likely”, or any pathology with a probability of {{high}} or more.",
     "riskLow": "“Can wait”: score below the sorting threshold, no pathology at “likely” and no critical condition at “possible” / “likely”.",
     "riskMid": "“Review”: everything else, including unreliable images.",
@@ -130,9 +129,9 @@
   },
   "errors": {
     "network": "No connection to the MediScan server. Check your internet connection and reload the page.",
-    "unavailable": "The demo server is temporarily unavailable (waking up or restarting). Try again in a minute.",
+    "unavailable": "The server is temporarily unavailable. Try again in a minute.",
     "tooLarge": "The file is too large.",
-    "generic": "Server error ({{status}}). Try again; if it repeats, contact the administrator.",
+    "generic": "Server error ({{status}}). Try again. If it repeats, contact the administrator.",
     "code": {
       "UNAUTHENTICATED": "Sign in required",
       "BAD_ORIGIN": "Request from another site rejected",
@@ -174,7 +173,7 @@
       "STATS_BAD_RANGE": "The period starts after it ends",
       "STATS_RANGE_TOO_LONG": "The period must not exceed a year",
       "REVIEW_DUPLICATE_VERDICT": "Condition rated twice",
-      "REVIEW_UNKNOWN_CLASS": "Ratings are possible only for conditions from the model results",
+      "REVIEW_UNKNOWN_CLASS": "Ratings are possible only for conditions from the analysis results",
       "REVIEW_ANALYSIS_RUNNING": "Analysis is still running, the review will be available after it",
       "REVIEW_ALREADY_CONFIRMED": "The conclusion was already confirmed by {{login}}. Editing is closed until the confirmation is revoked.",
       "REVIEW_LOCKED": "The study is being reviewed by {{login}}. Take it over to edit.",
@@ -192,7 +191,7 @@
       "UPLOAD_FILE_REJECTED": "File rejected",
       "UPLOAD_STORE_FAILED": "Could not store the image",
       "ANALYSIS_NO_XRAY": "The study has no X-ray image (Modality CR / DX)",
-      "ANALYSIS_REJECTED": "The model service rejected the image",
+      "ANALYSIS_REJECTED": "The analysis service rejected the image",
       "ANALYSIS_FAILED": "Analysis failed",
       "REANALYSIS_FAILED": "Re-analysis failed (the previous result is kept)",
       "UPLOAD_RATE_LIMITED": "Demo limit: at most {{max}} images per hour. Try again later.",
@@ -228,7 +227,6 @@
   },
   "menu": {
     "region": "Main menu",
-    "localServer": "cloud demo",
     "worklist": "Worklist",
     "highUnreviewed_one": "Priority, not reviewed: {{count}}",
     "highUnreviewed_few": "Priority, not reviewed: {{count}}",
@@ -237,7 +235,6 @@
     "upload": "Upload",
     "stats": "Statistics",
     "admin": "Administration",
-    "about": "About",
     "changePassword": "Change password",
     "sent": "Sent",
     "home": "MediScan: go to the worklist"
@@ -259,15 +256,12 @@
     "open": "User menu {{login}}",
     "region": "User menu"
   },
-  "demo": {
-    "banner": "Demo version on public NIH images. Not a medical device."
-  },
+  "demo": {},
   "wake": {
-    "title": "The system is waking up…",
-    "text": "The free server and the model sleep when idle. The first start takes up to 1–2 min.",
+    "title": "Starting the system…",
     "elapsed": "{{s}} s elapsed",
     "api": "Server",
-    "model": "Model",
+    "model": "Analysis service",
     "storage": "Image storage",
     "waiting": "waiting",
     "ready": "ready",

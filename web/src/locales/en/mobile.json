@@ -15,11 +15,7 @@
   "gallery": "Choose from gallery",
   "cameraAria": "Camera",
   "galleryAria": "Gallery",
-  "tipTitle": "Tip",
-  "tip": "Phone parallel to the screen, the whole image in the frame, no glare.",
   "sent": "Sent from this phone",
   "sentEmpty": "Nothing yet. The status will appear here after sending.",
-  "doctorOnly": "Only the physician sees the results in the worklist.",
-  "retake": "Retake",
-  "steps": "1. Photograph the image. 2. Check the photo and enter the patient. 3. Send."
+  "retake": "Retake"
 }

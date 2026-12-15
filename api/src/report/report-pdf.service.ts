@@ -38,7 +38,6 @@ import { StoredObjects } from '../storage/stored-objects';
 import { templateConclusion, templateLangOf } from '../reviews/reviews.service';
 import { contradictingSentences, sentences } from './contradictions';
 import { PrismaService } from '../prisma/prisma.service';
-import { summaryNote } from '../summary/summary';
 import { reportImage, reportOverlay } from './pdf-images';
 import { apiError } from '../common/api-error';
 
@@ -244,7 +243,6 @@ export class ReportPdfService {
                 ),
                 fontSize: 8.5,
               },
-              { text: t(lang, 'pdf.modelReportNote'), style: 'caption' },
             ],
           },
         ]
@@ -321,10 +319,7 @@ export class ReportPdfService {
                   {
                     fillColor: '#FDECEA',
                     margin: [8, 4, 8, 4],
-                    stack: [
-                      { text: t(lang, 'pdf.systemBanner'), bold: true, color: C.high, fontSize: 10.5 },
-                      { text: t(lang, 'pdf.systemBannerNote'), color: C.high, fontSize: 8.5 },
-                    ],
+                    stack: [{ text: t(lang, 'pdf.systemBanner'), bold: true, color: C.high, fontSize: 10.5 }],
                   },
                 ],
               ],
@@ -403,14 +398,7 @@ export class ReportPdfService {
           { canvas: [{ type: 'line', x1: 0, y1: 0, x2: 515, y2: 0, lineWidth: 0.5, lineColor: C.line }] },
           {
             columns: [
-              {
-                text: t(lang, 'pdf.footerModel', {
-                  model: a?.modelVersion ?? '-',
-                  method: a?.thresholdMethod ?? '-',
-                }),
-                fontSize: 7.5,
-                color: C.muted,
-              },
+              { text: t(lang, 'pdf.footerId', { id: reportId }), fontSize: 7.5, color: C.muted },
               {
                 text: t(lang, 'pdf.footerPage', { page, pages }),
                 alignment: 'right',
@@ -421,11 +409,6 @@ export class ReportPdfService {
             ],
             margin: [0, 4, 0, 0],
           },
-          { text: t(lang, 'pdf.footerId', { id: reportId }), fontSize: 7.5, color: C.muted },
-          { text: summaryNote(lang), fontSize: 7.5, color: C.muted },
-          ...(system
-            ? [{ text: t(lang, 'pdf.systemWatermark') + '.', fontSize: 7.5, bold: true, color: C.high }]
-            : []),
           { text: pdfDisclaimer(lang), fontSize: 8, bold: true, color: C.text, margin: [0, 2, 0, 0] },
         ],
       }),
@@ -467,7 +450,12 @@ export class ReportPdfService {
                   table: {
                     widths: [92, '*'],
                     body: [
-                      info(t(lang, 'pdf.patientCode'), patientCodeLabel(s.patient.code, lang)),
+                      info(
+                        t(lang, 'pdf.patient'),
+                        s.patient.displayName
+                          ? `${s.patient.displayName} (${patientCodeLabel(s.patient.code, lang)})`
+                          : patientCodeLabel(s.patient.code, lang),
+                      ),
                       info(t(lang, 'pdf.study'), studyLabel(s.number)),
                       info(t(lang, 'pdf.studyDate'), this.dt(studyAt, lang)),
                       info(t(lang, 'pdf.view'), viewText(lang, viewKey(s.viewPosition, s.analysis))),

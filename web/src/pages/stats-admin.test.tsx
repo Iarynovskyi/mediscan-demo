@@ -9,10 +9,8 @@ import type {
   RadiologistMetrics,
   Stats,
 } from '../api/types';
-import i18n from '../i18n';
 import { me } from '../test/fixtures';
 import { calls, mockFetch, renderUi } from '../test/render';
-import { AboutPage } from './AboutPage';
 import { AdminPage } from './AdminPage';
 import { presetRange, StatsPage } from './StatsPage';
 
@@ -66,7 +64,7 @@ describe('статистика', () => {
     const rows = screen.getAllByTestId('agree-row');
     expect(rows.map((r) => r.getAttribute('data-low'))).toEqual(['false', 'true']);
     expect(rows[1]).toHaveTextContent('Пневмонія69% · 97 (мала згода)');
-    expect(screen.getByTestId('stats-settings')).toHaveTextContent('пороги F1, ціль сортування 98%: 300');
+    expect(screen.queryByTestId('stats-settings')).toBeNull();
     expect(screen.queryByRole('link', { name: 'Експорт CSV оцінок' })).not.toBeInTheDocument();
   });
 
@@ -174,22 +172,6 @@ const RADIOLOGIST: RadiologistMetrics = {
     sens98: { sensitivity: 0.9779, deferredShare: 0.0504, missedAbnormal: 103 },
     sens95: { sensitivity: 0.9435, deferredShare: 0.1008, missedAbnormal: 264 },
   },
-};
-
-const MODEL_ABOUT_EN = {
-  run: 'run_062_convnext_small_photoaug_chexbert',
-  arch: 'convnext_small',
-  paramsM: 49.47,
-  md5: '98f4d79b',
-  nlpDecoder: 'transformer',
-  inferenceVersion: '0.1.0',
-  valMacroAuroc: 0.8361,
-  valImages: 5405,
-  testMacroAuroc: 0.7938,
-  testImages: 5296,
-  nihMacroAuroc10: 0.788,
-  nihImages: 25596,
-  perClassTest: {},
 };
 
 const MODEL: ModelCard = {
@@ -310,13 +292,12 @@ function renderAdmin(over: Record<string, unknown> = {}) {
 }
 
 describe('адміністрування', () => {
-  it('модель, пороги, сортування з поясненнями, підключення (модель, B2, БД, ліміти демо)', async () => {
+  it('пороги, сортування з поясненнями, підключення (сервіс аналізу, B2, БД, ліміти демо), без картки моделі', async () => {
     renderAdmin();
-    expect(await screen.findByTestId('model-card')).toHaveTextContent('0,836 / 0,794 / 0,788');
-    expect(screen.getByTestId('radiologist-chexpert')).toHaveTextContent(
-      '0,901 (95 % ДІ 0,883…0,917) · 202 знімки, 200 пацієнтів · проти run_059: +0,033 (95 % ДІ 0,022…0,044)',
-    );
-    expect(screen.getByTestId('method-f1')).toHaveAttribute('aria-pressed', 'true');
+    expect(await screen.findByTestId('method-f1')).toBeInTheDocument();
+    expect(screen.queryByTestId('model-card')).toBeNull();
+    expect(document.body).not.toHaveTextContent(/run_0|convnext/);
+    await waitFor(() => expect(screen.getByTestId('method-f1')).toHaveAttribute('aria-pressed', 'true'));
     expect(screen.getByTestId('target-0.98')).toHaveTextContent('відкладає ~4,5% знімків');
     expect(screen.getByTestId('target-0.95')).toHaveTextContent('відкладає ~9,5% знімків');
     expect(screen.getByTestId('settings-usage')).toHaveTextContent('F1 · 98% · показ spec90: 24');
@@ -402,98 +383,5 @@ describe('адміністрування', () => {
     );
     await user.click(screen.getByRole('button', { name: 'Сторінка 2' }));
     await waitFor(() => expect(fn.mock.calls.some(([u]) => String(u).includes('page=2'))).toBe(true));
-  });
-
-  it('сервіс моделі недоступний: зрозуміле повідомлення', async () => {
-    renderAdmin({
-      '/api/admin/model': { available: false, error: 'Сервіс моделі недоступний: ECONNREFUSED' },
-    });
-    expect(await screen.findByText('Сервіс моделі недоступний')).toBeInTheDocument();
-  });
-});
-
-describe('Про систему', () => {
-  it('версія, метрики, обмеження, датасети й ліцензії', async () => {
-    mockFetch({
-      '/api/about': {
-        version: '0.1.0',
-        facility: 'Лікарня',
-        lowAccuracy: {
-          auroc: 0.75,
-          minPositives: 10,
-          classes: ['Pneumonia'],
-          perClass: { Pneumonia: { auroc: 0.7237, source: 'mimic_test', positives: null } },
-        },
-        model: {
-          run: 'run_062_convnext_small_photoaug_chexbert',
-          arch: 'convnext_small',
-          paramsM: 49.47,
-          md5: '98f4d79b',
-          nlpDecoder: 'transformer',
-          inferenceVersion: '0.1.0',
-          valMacroAuroc: 0.8361,
-          valImages: 5405,
-          testMacroAuroc: 0.7938,
-          testImages: 5296,
-          nihMacroAuroc10: 0.788,
-          nihImages: 25596,
-          perClassTest: { Pneumothorax: 0.8577, Atelectasis: 0.7859, 'Lung Opacity': 0.6406 },
-          radiologist: RADIOLOGIST,
-        },
-      },
-    });
-    renderUi(<AboutPage />);
-    expect(await screen.findByTestId('about-model')).toHaveTextContent('0.1.0');
-    expect(screen.getByTestId('about-auto-metrics')).toHaveTextContent('0,794');
-    expect(screen.getByTestId('radiologist-why')).toHaveTextContent('розмітили лікарі-рентгенологи');
-    expect(screen.getByText('CheXpert, рентгенологи (9 станів)')).toBeInTheDocument();
-    expect(screen.getByTestId('radiologist-chexpert')).toHaveTextContent('0,901 (95 % ДІ 0,883…0,917)');
-    expect(screen.getByTestId('radiologist-mimic')).toHaveTextContent(
-      /^0,823 \(95 % ДІ 0,766…0,873\) · 51 знімок, 46 досліджень, 27 пацієнтів · проти run_059: \+0,008 \(95 % ДІ -0,031…0,039\) · мала вибірка, широкі інтервали$/,
-    );
-    expect(screen.getByTestId('radiologist-nih')).toHaveTextContent(
-      '0,788 · 25 596 знімків · проти run_059: +0,003',
-    );
-    expect(screen.getByTestId('radiologist-triage')).toHaveTextContent(
-      'ціль 98%: чутливість 97,8%, можна відкласти 5,0% знімків; ціль 95%: чутливість 94,4%, можна відкласти 10,1% знімків',
-    );
-    expect(screen.getByText(/на NIH 0,788 проти 0,794 на MIMIC test/)).toBeInTheDocument();
-    expect(screen.getByTestId('about-low-accuracy')).toHaveTextContent('пневмонія: 0,72, MIMIC-CXR test');
-    const classes = screen.getByTestId('about-classes');
-    expect(within(classes).getByText('0,875')).toBeInTheDocument();
-    expect(within(classes).getByText('0,786*')).toBeInTheDocument();
-    expect(screen.getAllByRole('note')[0]).toHaveTextContent(
-      'Не є медичним виробом. Система не сертифікована',
-    );
-    for (const t of [
-      'MIMIC-CXR-JPG v2.1.0 (PhysioNet)',
-      'CheXpert-v1.0-small (Stanford)',
-      'NIH ChestX-ray14 (NIH Clinical Center)',
-      'Backblaze B2, AWS SDK',
-      'Gradio, Hugging Face Spaces',
-    ]) {
-      expect(screen.getByText(t)).toBeInTheDocument();
-    }
-    expect(screen.getByText('0,858')).toBeInTheDocument();
-  });
-
-  it('англійською: те саме пояснення й метрики', async () => {
-    await i18n.changeLanguage('en');
-    mockFetch(
-      {
-        '/api/about': {
-          version: '0.1.0',
-          facility: 'Hospital',
-          model: { ...MODEL_ABOUT_EN, radiologist: RADIOLOGIST },
-        },
-      },
-      { me: me({ locale: 'en' }) },
-    );
-    renderUi(<AboutPage />, { me: me({ locale: 'en' }) });
-    expect(await screen.findByTestId('radiologist-why')).toHaveTextContent('labelled by radiologists');
-    expect(screen.getByTestId('radiologist-chexpert')).toHaveTextContent(
-      '0.901 (95% CI 0.883…0.917) · 202 images, 200 patients · vs run_059: +0.033 (95% CI 0.022…0.044)',
-    );
-    expect(screen.getByText('Evaluation on radiologist labels (the main one)')).toBeInTheDocument();
   });
 });

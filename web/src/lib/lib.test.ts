@@ -1,3 +1,5 @@
+import type { Prediction } from '../api/types';
+import { mainFindingClass, visibleConditions } from './heatmap';
 import { agoLabel, levelOf, pct, timeLabel, viewLabel } from './format';
 import { ALPHA_FLOOR, alphaOf, colorize, jet } from './palette';
 import { clampZoom, DEFAULT_VIEW, zoomAt } from '../components/viewer/Viewer';
@@ -71,5 +73,44 @@ describe('переглядач: масштаб', () => {
     const [c, d] = pos(v1);
     expect(c).toBeCloseTo(a);
     expect(d).toBeCloseTo(b);
+  });
+});
+
+describe('стани: порядок і виділення за замовчуванням', () => {
+  const pred = (
+    id: number,
+    name_en: string,
+    probability: number,
+    level: 'likely' | 'possible' | 'unlikely',
+  ) =>
+    ({ id, name_en, probability, threshold: 0.3, is_detected: true, level, risk_level: level }) as Prediction;
+
+  it('Opacity likely 73% + Pneumonia possible 36%: першою й виділеною йде Opacity', () => {
+    const preds = [
+      pred(1, 'Pneumonia', 0.36, 'possible'),
+      pred(2, 'Lung Opacity', 0.73, 'likely'),
+      pred(3, 'Support Devices', 0.95, 'likely'),
+      pred(4, 'No Finding', 0.2, 'unlikely'),
+    ];
+    expect(visibleConditions(preds).map((p) => p.name_en)).toEqual([
+      'Lung Opacity',
+      'Support Devices',
+      'Pneumonia',
+    ]);
+    expect(mainFindingClass(preds)).toBe(2);
+  });
+
+  it('загальна ознака, закрита причиною того ж рівня, не показується і не виділяється', () => {
+    const preds = [
+      { ...pred(1, 'Lung Opacity', 0.9, 'likely'), covered_by: ['Pneumonia'] },
+      pred(2, 'Pneumonia', 0.7, 'likely'),
+    ];
+    expect(visibleConditions(preds).map((p) => p.name_en)).toEqual(['Pneumonia']);
+    expect(mainFindingClass(preds)).toBe(2);
+  });
+
+  it('виділення збігається з першим у видимому списку', () => {
+    const preds = [pred(1, 'Cardiomegaly', 0.6, 'possible'), pred(2, 'Pleural Effusion', 0.55, 'likely')];
+    expect(mainFindingClass(preds)).toBe(visibleConditions(preds)[0].id);
   });
 });

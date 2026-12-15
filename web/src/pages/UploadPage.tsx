@@ -4,7 +4,6 @@ import { type DragEvent, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router';
 
 import { useUploadConfig } from '../api/client';
-import { Disclaimer } from '../components/Disclaimer';
 import { DraftCard } from '../components/uploads/DraftCard';
 import { PhoneCameraButton } from '../components/uploads/PhoneCamera';
 import { useDrafts } from '../components/uploads/useDrafts';
@@ -62,7 +61,6 @@ export function UploadPage() {
       <header style={{ display: 'flex', alignItems: 'flex-end', gap: 12, flexWrap: 'wrap' }}>
         <div style={{ display: 'flex', flexDirection: 'column', gap: 4, flex: '1 1 300px' }}>
           <h1 style={{ margin: 0, fontSize: 24, fontWeight: 700 }}>{t('title')}</h1>
-          <span style={{ color: 'var(--ms-muted)' }}>{t('intro')}</span>
         </div>
         <Link to="/uploads" style={{ color: 'var(--ms-link)' }} data-testid="sent-link">
           {t('sent.link')}
@@ -205,7 +203,6 @@ export function UploadPage() {
               </Button>
             </div>
           )}
-          <Disclaimer />
         </div>
 
         <aside
@@ -240,7 +237,6 @@ export function UploadPage() {
             <span>{t('phone.how1')}</span>
             <span>{t('phone.how2')}</span>
             <span>{t('phone.how3')}</span>
-            <span style={{ color: 'var(--ms-muted)' }}>{t('phone.howNote')}</span>
           </div>
         </aside>
       </div>

@@ -122,3 +122,41 @@ describe('палітра steel', () => {
     expect(css).not.toMatch(/#(5b9dff|8ab8ff|2f6fd6|1f58b8|b5d2ff|1d4f99|dfe8f5|1b2a42)/i);
   });
 });
+
+const chroma = (hex: string) => {
+  const c = (hex.match(/\w\w/g) ?? []).map((x) => parseInt(x, 16));
+  return (Math.max(...c) - Math.min(...c)) / 255;
+};
+
+describe('без неону: пласкі приглушені кольори', () => {
+  const tones = ['high', 'mid', 'low', 'unrel'];
+  const themes = { dark: vars(':root'), light: vars("[data-mantine-color-scheme='light']") };
+
+  it('жодних тіней і світінь у стилях і компонентах', () => {
+    expect(css).not.toMatch(/text-shadow|drop-shadow|0 0 \d+px [^;]*(#|rgb)/);
+    const shadows = [...css.matchAll(/box-shadow:\s*([^;]+);/g)].map((m) => m[1].trim());
+    expect(shadows.every((s) => s === 'none')).toBe(true);
+  });
+
+  it.each(Object.entries(themes))('%s: семантичні тони з контрастом ≥ 4.5 і без кислотності', (name, v) => {
+    for (const t of tones) {
+      expect(contrast(v[`--ms-${t}-fg`], v[`--ms-${t}-bg`])).toBeGreaterThanOrEqual(4.5);
+      expect(chroma(v[`--ms-${t}-bg`])).toBeLessThanOrEqual(0.12);
+      if (name === 'dark') expect(chroma(v[`--ms-${t}-fg`])).toBeLessThanOrEqual(0.35);
+    }
+    for (const b of ['likely', 'possible']) expect(chroma(v[`--ms-bar-${b}`])).toBeLessThanOrEqual(0.3);
+  });
+
+  it('вибрана картка стану: тонка рамка steel і легкий фон, без тіні', () => {
+    const rule = css.slice(css.indexOf('.ms-select-card[data-selected]')).split('}')[0];
+    expect(rule).toContain('border-color: var(--ms-sel-bg)');
+    expect(rule).toContain('background: var(--ms-surface-active)');
+    expect(rule).not.toContain('shadow');
+  });
+
+  it('червоний, жовтий, помаранчевий і зелений Mantine приглушені', () => {
+    for (const c of ['red', 'yellow', 'orange', 'green'] as const) {
+      for (const shade of theme.colors![c]!.slice(4)) expect(chroma(shade)).toBeLessThanOrEqual(0.4);
+    }
+  });
+});

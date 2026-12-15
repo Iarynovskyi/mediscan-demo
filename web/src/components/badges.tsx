@@ -72,7 +72,6 @@ export function LowAccuracyBadge({
   const hint = t('lowAccuracy.hint', {
     auroc: typeof auroc === 'number' ? num(auroc, 2) : '-',
     source: source ? t(`common:accuracySource.${source}`) : '-',
-    limit: num(0.75, 2),
   });
   return (
     <Tooltip label={hint} multiline w={300} withArrow>

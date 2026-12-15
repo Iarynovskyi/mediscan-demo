@@ -6,9 +6,7 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 import { POLL_MS, useLiveEvents } from '../api/events';
-import { DemoBanner } from './DemoBanner';
 import { WAKE_RETRY_MS, WAKE_SHOW_AFTER_MS, WakeGate } from './WakeGate';
-import i18n from '../i18n';
 import { alertsEnabled, setAlertsEnabled, useCriticalAlerts } from '../lib/alerts';
 import { buildLut, lutAt, lutTables } from '../lib/palette';
 import { calls, mockFetch } from '../test/render';
@@ -148,24 +146,13 @@ describe('екран «Система прокидається…»', () => {
       </WakeGate>,
     );
     await act(() => vi.advanceTimersByTimeAsync(WAKE_SHOW_AFTER_MS));
-    expect(await screen.findByTestId('wake-screen')).toHaveTextContent('Система прокидається…');
+    expect(await screen.findByTestId('wake-screen')).toHaveTextContent('Запуск системи…');
     await act(() => vi.advanceTimersByTimeAsync(WAKE_RETRY_MS));
     await vi.waitFor(() => expect(calls(fn, 'GET', '/api/health/deep')).toHaveLength(2));
-    expect(screen.getByTestId('wake-screen')).toHaveTextContent('Модельочікування');
+    expect(screen.getByTestId('wake-screen')).toHaveTextContent('Сервіс аналізуочікування');
     await act(() => vi.advanceTimersByTimeAsync(WAKE_RETRY_MS));
     expect(await screen.findByText('застосунок')).toBeInTheDocument();
     expect(screen.queryByTestId('wake-screen')).not.toBeInTheDocument();
-  });
-});
-
-describe('банер демо', () => {
-  it.each([
-    ['uk', 'Демонстраційна версія на публічних знімках NIH. Не медичний виріб.'],
-    ['en', 'Demo version on public NIH images. Not a medical device.'],
-  ] as const)('%s', async (lang, text) => {
-    await i18n.changeLanguage(lang);
-    wrap(<DemoBanner />);
-    expect(screen.getByTestId('demo-banner')).toHaveTextContent(text);
   });
 });
 

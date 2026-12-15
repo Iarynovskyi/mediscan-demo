@@ -5,10 +5,10 @@ import { Link, useParams } from 'react-router';
 
 import { ApiError, uploadImageUrl, useUpload } from '../api/client';
 import { useAuth } from '../auth/AuthProvider';
-import { Disclaimer } from '../components/Disclaimer';
 import { uploadMeta, UploadStatus, UploadWarnings } from '../components/uploads/UploadStatus';
 import { clampZoom, DEFAULT_VIEW, Viewer, type ViewState } from '../components/viewer/Viewer';
-import { dateTimeLabel, patientLabel, viewLabel } from '../lib/format';
+import { patientText } from '../components/PatientName';
+import { dateTimeLabel, viewLabel } from '../lib/format';
 
 const btn: React.CSSProperties = {
   height: 36,
@@ -61,8 +61,11 @@ export function UploadViewPage() {
         <Link to="/upload">← {t('view.back')}</Link>
         <h1 style={{ margin: 0, fontSize: 20, fontWeight: 700 }}>
           {u.numberLabel
-            ? t('view.titleStudy', { patient: patientLabel(u.patientCode), number: u.numberLabel })
-            : t('view.title', { patient: patientLabel(u.patientCode) })}
+            ? t('view.titleStudy', {
+                patient: patientText(u.patientCode, u.patientName),
+                number: u.numberLabel,
+              })
+            : t('view.title', { patient: patientText(u.patientCode, u.patientName) })}
         </h1>
         <UploadStatus u={u} />
         <span style={{ color: 'var(--ms-muted)', fontSize: 13, flexBasis: '100%' }}>
@@ -127,7 +130,7 @@ export function UploadViewPage() {
         ) : (
           <Viewer
             src={uploadImageUrl(u.id)}
-            alt={t('view.alt', { patient: patientLabel(u.patientCode) })}
+            alt={t('view.alt', { patient: patientText(u.patientCode, u.patientName) })}
             view={view}
             onView={onView}
           />
@@ -136,7 +139,6 @@ export function UploadViewPage() {
       {!hasRole('doctor') && (
         <span style={{ color: 'var(--ms-faint)', fontSize: 12 }}>{t('view.doctorOnly')}</span>
       )}
-      <Disclaimer />
     </div>
   );
 }

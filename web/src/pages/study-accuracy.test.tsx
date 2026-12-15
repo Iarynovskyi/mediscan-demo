@@ -4,7 +4,6 @@ import { Route, Routes } from 'react-router';
 import type { DemoTruth, StudyDetail } from '../api/types';
 import { detail, predictions } from '../test/fixtures';
 import { mockFetch, renderUi } from '../test/render';
-import { AboutPage } from './AboutPage';
 import { StudyPage } from './StudyPage';
 
 function renderStudy(d: StudyDetail) {
@@ -21,8 +20,7 @@ function renderStudy(d: StudyDetail) {
   );
 }
 
-const HINT =
-  'Низька точність моделі для цього стану: AUROC 0,72 (MIMIC-CXR test, автоматичні мітки з текстів звітів) нижче 0,75, модель часто помиляється; оцінюйте за знімком, а не за рівнем.';
+const HINT = 'Система часто помиляється в цьому стані. Оцінюйте за знімком.';
 
 function withQuality(d: StudyDetail): StudyDetail {
   const preds = predictions({ Pneumonia: 0.85, 'Pleural Effusion': 0.9 }).map((p) => ({
@@ -95,47 +93,11 @@ describe('картка: «Мітки NIH (демо)»', () => {
     const panel = await screen.findByRole('region', { name: 'Мітки NIH (демо)' });
     expect(panel).toHaveTextContent('00012345_002.png');
     expect(panel).toHaveTextContent('NIH: Effusion, Infiltration');
-    expect(panel).toHaveTextContent('поза станами моделі: Infiltration');
-    expect(within(panel).getByText('Плевральний випіт: модель: ймовірно, NIH: є')).toBeInTheDocument();
+    expect(panel).toHaveTextContent('поза станами системи: Infiltration');
+    expect(within(panel).getByText('Плевральний випіт: система: ймовірно, NIH: є')).toBeInTheDocument();
     expect(within(panel).getByText('влучання')).toBeInTheDocument();
     expect(within(panel).getByText('пропуск')).toBeInTheDocument();
     expect(within(panel).getByText('хибна тривога')).toBeInTheDocument();
     expect(panel).not.toHaveTextContent('Ателектаз');
-  });
-});
-
-describe('«Про систему»: правило рівнів і низька точність', () => {
-  it('показує правило з API і стани з низькою точністю', async () => {
-    mockFetch({
-      '/api/about': {
-        version: '0.1.0',
-        facility: 'Лікарня',
-        rules: {
-          level: { likelyMin: 0.5, displayMethod: 'risk', noFindingCapped: true },
-          risk: { critical: ['Pneumothorax'], highProbability: 0.7, nonPathology: ['No Finding'] },
-        },
-        lowAccuracy: {
-          auroc: 0.75,
-          minPositives: 10,
-          classes: ['Pneumonia'],
-          perClass: {
-            Pneumonia: { auroc: 0.7237, source: 'mimic_test', positives: null },
-            'Lung Opacity': { auroc: 0.9128, source: 'chexpert_radiologists', positives: 117 },
-          },
-        },
-        model: null,
-      },
-    });
-    renderUi(<AboutPage />);
-    expect(await screen.findByTestId('about-level-rule')).toHaveTextContent(
-      'Рівні станів. «Ймовірно»: калібрована ймовірність не менше 50%',
-    );
-    expect(screen.getByTestId('about-level-rule')).not.toHaveTextContent('Поріг показу');
-    expect(screen.getByTestId('about-low-accuracy')).toHaveTextContent(
-      'Низька точність моделі (AUROC нижче 0,75): пневмонія: 0,72, MIMIC-CXR test, автоматичні мітки з текстів звітів.',
-    );
-    expect(screen.getByTestId('about-accuracy-sources')).toHaveTextContent(
-      'мітки рентгенологів CheXpert, якщо зі станом щонайменше 10 знімків; інакше NIH; інакше MIMIC-CXR test',
-    );
   });
 });

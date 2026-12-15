@@ -5,7 +5,6 @@ import { Link, useParams } from 'react-router';
 
 import { errorText, heatmapUrl, imageUrl, useModelDown, useStudy } from '../api/client';
 import type { Prediction, StudyDetail } from '../api/types';
-import { Disclaimer } from '../components/Disclaimer';
 import { Conclusion, ReviewActions } from '../components/study/Conclusion';
 import { useReview } from '../components/study/useReview';
 import { DemoTruthPanel } from '../components/study/DemoTruthPanel';
@@ -13,15 +12,7 @@ import { ConditionsList } from '../components/study/ConditionsList';
 import { DynamicsCard } from '../components/study/DynamicsCard';
 import { TriageCard } from '../components/study/TriageCard';
 import { clampZoom, DEFAULT_VIEW, Viewer, type ViewState } from '../components/viewer/Viewer';
-import {
-  className,
-  dateTimeLabel,
-  num,
-  patientLabel,
-  sourceLabel,
-  timeLabel,
-  viewLabel,
-} from '../lib/format';
+import { className, dateTimeLabel, patientLabel, sourceLabel, timeLabel, viewLabel } from '../lib/format';
 import { mainFindingClass } from '../lib/heatmap';
 
 export const OPACITIES = [0, 0.3, 0.6, 0.9] as const;
@@ -69,13 +60,6 @@ function ToolIcon({ d, circle }: { d: string; circle?: boolean }) {
 function Header({ s }: { s: StudyDetail }) {
   const { t } = useTranslation('study');
   const prev = s.previous;
-  const modelDetails = s.analysis
-    ? t('header.modelDetails', {
-        model: s.analysis.modelVersion,
-        method: s.analysis.thresholdMethod,
-        sec: num(s.analysis.processingMs / 1000, 1),
-      })
-    : null;
   return (
     <header
       style={{
@@ -111,11 +95,19 @@ function Header({ s }: { s: StudyDetail }) {
       <div style={{ display: 'flex', flexDirection: 'column', gap: 2, flex: '1 1 320px', minWidth: 0 }}>
         <h1 style={{ margin: 0, fontWeight: 700, fontSize: 16 }}>
           {t('header.title', {
-            patient: patientLabel(s.patientCode),
+            patient: s.patientName || patientLabel(s.patientCode),
             number: s.numberLabel,
             view: viewLabel(s),
             date: dateTimeLabel(s.studyDate ?? s.receivedAt),
           })}
+          {s.patientName && (
+            <>
+              {' '}
+              <span className="ms-patient-code" data-testid="patient-code">
+                {patientLabel(s.patientCode)}
+              </span>
+            </>
+          )}
         </h1>
         <span style={{ color: 'var(--ms-muted)', fontSize: 12 }} data-testid="study-meta">
           {sourceLabel(s.source)}
@@ -137,17 +129,6 @@ function Header({ s }: { s: StudyDetail }) {
                 number: prev.numberLabel,
               })
             : t('header.firstImage')}
-          {modelDetails && (
-            <>
-              {' · '}
-              <Tooltip label={modelDetails} withArrow multiline w={320}>
-                <span style={{ cursor: 'help', textDecoration: 'underline dotted' }} tabIndex={0}>
-                  {t('header.model')}
-                  <span className="ms-visually-hidden">: {modelDetails}</span>
-                </span>
-              </Tooltip>
-            </>
-          )}
         </span>
         {s.note && (
           <span
@@ -292,7 +273,6 @@ function ResultsPanel({
       )}
       {s.demoTruth && <DemoTruthPanel t={s.demoTruth} />}
       <Conclusion s={s} api={api} />
-      <Disclaimer />
       <ReviewActions s={s} api={api} heatmap={heatmap} />
     </>
   );
@@ -350,7 +330,6 @@ export function StudyPage() {
         <Alert color="red" title={t('openError')}>
           {error ? errorText(error) : t('common:errors.code.STUDY_NOT_FOUND')}
         </Alert>
-        <Disclaimer />
       </div>
     );
   }

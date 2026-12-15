@@ -1,9 +1,8 @@
 import type { Prediction } from '../common/types';
-import { buildSummary, summaryNote } from './summary';
+import { buildSummary, SUMMARY_TEMPLATES } from './summary';
 
 const buildSummaryUk = (i: Parameters<typeof buildSummary>[0], tpl?: Parameters<typeof buildSummary>[2]) =>
   buildSummary(i, 'uk', tpl);
-const SUMMARY_NOTE_UK = summaryNote('uk');
 import templates from './templates.uk.json';
 
 function p(name_en: string, name_uk: string, probability: number, level: Prediction['level']): Prediction {
@@ -28,7 +27,6 @@ describe('buildSummary (uk)', () => {
     expect(lines[1]).toBe('Можливі ознаки: набряк легень.');
     expect(lines[2]).toBe(templates.devices);
     expect(lines.at(-1)).toBe(templates.devices);
-    expect(text).not.toContain(SUMMARY_NOTE_UK);
     expect(text).not.toContain('сформовано автоматично');
     expect(text).not.toContain('пневмоторакс');
     expect(text).not.toContain('Без патологій');
@@ -74,7 +72,7 @@ describe('buildSummary (uk)', () => {
     });
     expect(text).toBe(
       `Знімок ненадійний для автоматичного аналізу: Схоже, це не фронтальна (PA/AP) рентгенограма грудної клітки ` +
-        `(бічна проєкція або інше зображення). Структурований висновок не сформовано, знімок потребує перегляду лікарем.`,
+        `(бічна проєкція або інше зображення). Структурований висновок не сформовано, потрібен перегляд знімка.`,
     );
     expect(text).not.toContain('кардіомегалія');
   });
@@ -91,9 +89,11 @@ describe('buildSummary (uk)', () => {
     );
   });
 
-  it('службове речення: окремо (примітка картки й колонтитул PDF)', () => {
-    expect(SUMMARY_NOTE_UK).toBe(templates.note);
-    expect(SUMMARY_NOTE_UK).toMatch(/^Шаблон висновку сформовано автоматично.*перевірки лікарем\.$/);
+  it('шаблони без службових приміток, довгого тире й крапки з комою', () => {
+    for (const tpl of Object.values(SUMMARY_TEMPLATES)) {
+      expect(tpl).not.toHaveProperty('note');
+      for (const s of Object.values(tpl)) expect(s).not.toMatch(/[—–;]/);
+    }
   });
 
   it('шаблони можна підмінити', () => {
@@ -111,7 +111,6 @@ describe('buildSummary (en)', () => {
       'Likely signs: cardiomegaly, pleural effusion.',
       'Possible signs: pulmonary edema.',
     ]);
-    expect(summaryNote('en')).toMatch(/^Template generated automatically/);
   });
 
   it('ненадійний знімок: причина текстом за кодом попередження, мовою висновку', () => {
@@ -131,14 +130,20 @@ describe('buildSummary: ієрархія показу (common/hierarchy.ts)', ()
   const opacity = p('Lung Opacity', 'Затемнення в легенях', 0.9, 'likely');
   const enlarged = p('Enlarged Cardiomediastinum', 'Розширення середостіння', 0.45, 'possible');
 
-  it('показана конкретна причина: затемнення окремо не згадується (обидві мови)', () => {
-    const preds = [opacity, p('Atelectasis', 'Ателектаз', 0.42, 'possible')];
+  it('причина того ж рівня: затемнення окремо не згадується (обидві мови)', () => {
+    const preds = [opacity, p('Atelectasis', 'Ателектаз', 0.8, 'likely')];
     const uk = buildSummaryUk({ predictions: preds, unreliable: false, inputWarnings: [] });
-    expect(uk.split('\n')[0]).toBe('Можливі ознаки: ателектаз.');
+    expect(uk.split('\n')[0]).toBe('Ймовірні ознаки: ателектаз.');
     expect(uk).not.toContain('затемнення');
     const en = buildSummary({ predictions: preds, unreliable: false, inputWarnings: [] }, 'en');
     expect(en).toContain('atelectasis');
     expect(en).not.toContain('lung opacity');
+  });
+
+  it('«можливо» причина не ховає «ймовірно» затемнення', () => {
+    const preds = [opacity, p('Atelectasis', 'Ателектаз', 0.42, 'possible')];
+    const uk = buildSummaryUk({ predictions: preds, unreliable: false, inputWarnings: [] });
+    expect(uk.split('\n')).toEqual(['Ймовірні ознаки: затемнення в легенях.', 'Можливі ознаки: ателектаз.']);
   });
 
   it('без конкретної причини затемнення лишається', () => {

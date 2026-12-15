@@ -4,19 +4,16 @@ import { useTranslation } from 'react-i18next';
 
 import type { Prediction, VerdictValue } from '../../api/types';
 import { className, levelLabel, levelOf, pct } from '../../lib/format';
+import { displayOrder, isMain } from '../../lib/heatmap';
 import { levelNoteText } from '../../lib/rules';
 import { LevelBadge, LowAccuracyBadge } from '../badges';
 import type { DraftVerdict } from './useReview';
 
-const BAR: Record<string, string> = { likely: '#FF8A80', possible: '#F2C14E', unlikely: '#5B6676' };
-
-export function isMain(p: Prediction): boolean {
-  if (p.covered_by?.length) return false;
-  const level = levelOf(p);
-  return (
-    Boolean(p.affects_risk) || level === 'likely' || (level === 'possible' && p.name_en !== 'No Finding')
-  );
-}
+const BAR: Record<string, string> = {
+  likely: 'var(--ms-bar-likely)',
+  possible: 'var(--ms-bar-possible)',
+  unlikely: 'var(--ms-bar-unlikely)',
+};
 
 export interface VerdictProps {
   verdicts: Map<number, DraftVerdict>;
@@ -112,10 +109,7 @@ export function ConditionsList({
 }) {
   const { t } = useTranslation('study');
   const [all, setAll] = useState(false);
-  const sorted = [...predictions].sort(
-    (a, b) =>
-      (levelOf(b) === 'likely' ? 1 : 0) - (levelOf(a) === 'likely' ? 1 : 0) || b.probability - a.probability,
-  );
+  const sorted = [...predictions].sort(displayOrder);
   const main = sorted.filter(isMain);
   const shown = all ? sorted : sorted.filter((p) => isMain(p) || review?.verdicts.has(p.id));
   const rated = review ? [...review.verdicts.values()] : [];
@@ -125,9 +119,9 @@ export function ConditionsList({
       <div style={{ display: 'flex', alignItems: 'baseline', gap: 8, flexWrap: 'wrap' }}>
         <h2 style={{ margin: 0, fontSize: 15, fontWeight: 700 }}>{t('conditions.title')}</h2>
         <Tooltip label={legend} multiline w={320} withArrow>
-          <span style={{ color: 'var(--ms-muted)', fontSize: 12, cursor: 'help' }} data-testid="level-legend">
-            {t('conditions.legend')}
-            <span className="ms-visually-hidden">. {legend}</span>
+          <span className="ms-info" data-testid="level-legend" tabIndex={0}>
+            <span aria-hidden>i</span>
+            <span className="ms-visually-hidden">{legend}</span>
           </span>
         </Tooltip>
         <span style={{ flex: 1 }} />

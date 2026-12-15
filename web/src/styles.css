@@ -15,26 +15,29 @@
   --ms-accent: #5f819e;
   --ms-viewer-bg: #07090c;
 
-  --ms-high-fg: #ffb3ac;
-  --ms-high-bg: #3a1e22;
-  --ms-high-bd: #6b3035;
-  --ms-high-card: #2a1719;
-  --ms-mid-fg: #f4cf73;
-  --ms-mid-bg: #33290f;
-  --ms-mid-bd: #5e4a18;
-  --ms-low-fg: #7ee0ae;
-  --ms-low-bg: #13301f;
-  --ms-low-bd: #24553a;
-  --ms-unrel-fg: #cfc3ff;
-  --ms-unrel-bg: #251f3d;
-  --ms-unrel-bd: #463c70;
+  --ms-high-fg: #e0a39d;
+  --ms-high-bg: #2b1d1f;
+  --ms-high-bd: #4f3134;
+  --ms-high-card: #221a1c;
+  --ms-mid-fg: #d9bf82;
+  --ms-mid-bg: #2a2416;
+  --ms-mid-bd: #4a3f22;
+  --ms-low-fg: #93c9ab;
+  --ms-low-bg: #18261f;
+  --ms-low-bd: #2c4536;
+  --ms-unrel-fg: #bdb4dc;
+  --ms-unrel-bg: #221f2f;
+  --ms-unrel-bd: #3d3856;
   --ms-neutral-fg: #c9d1dc;
   --ms-neutral-bg: #1e252f;
   --ms-neutral-bd: #2f3946;
   --ms-new-fg: #bcd2e4;
   --ms-new-bg: #22303c;
   --ms-nav-active-fg: #bcd2e4;
-  --ms-ok: #5fd39a;
+  --ms-ok: #6fae8c;
+  --ms-bar-likely: #b4746e;
+  --ms-bar-possible: #ab9866;
+  --ms-bar-unlikely: #4e5866;
   --ms-sel-bg: #4c6d89;
   --ms-sel-fg: #ffffff;
   --ms-unsel-bd: #3a4250;
@@ -73,26 +76,29 @@
   --ms-focus: #3d5a73;
   --ms-viewer-bg: #07090c;
 
-  --ms-high-fg: #a3261d;
-  --ms-high-bg: #fde8e6;
-  --ms-high-bd: #f2b8b2;
-  --ms-high-card: #fdf0ee;
-  --ms-mid-fg: #7a5600;
-  --ms-mid-bg: #fdf3d6;
-  --ms-mid-bd: #ecd28b;
-  --ms-low-fg: #136c3f;
-  --ms-low-bg: #e1f5ea;
-  --ms-low-bd: #a9dcc0;
-  --ms-unrel-fg: #4b3a9c;
-  --ms-unrel-bg: #ece8fb;
-  --ms-unrel-bd: #c7bdf1;
+  --ms-high-fg: #9a3a33;
+  --ms-high-bg: #f7ebea;
+  --ms-high-bd: #e3c4c0;
+  --ms-high-card: #faf3f2;
+  --ms-mid-fg: #6e5517;
+  --ms-mid-bg: #f7f0dc;
+  --ms-mid-bd: #e2d3a6;
+  --ms-low-fg: #2f6247;
+  --ms-low-bg: #e8f1ec;
+  --ms-low-bd: #bcd6c7;
+  --ms-unrel-fg: #4e4680;
+  --ms-unrel-bg: #eeecf6;
+  --ms-unrel-bd: #cfcae6;
   --ms-neutral-fg: #3c4654;
   --ms-neutral-bg: #eef1f5;
   --ms-neutral-bd: #d5dbe3;
   --ms-new-fg: #2e4558;
   --ms-new-bg: #dce7f0;
   --ms-nav-active-fg: #2e4558;
-  --ms-ok: #1f9d5c;
+  --ms-ok: #3d8a62;
+  --ms-bar-likely: #c08780;
+  --ms-bar-possible: #c2ae7a;
+  --ms-bar-unlikely: #aab3bf;
 
   --ms-chart-high: #d64545;
   --ms-chart-mid: #c48a12;
@@ -354,7 +360,7 @@ body {
   --ms-unsel-fg: #a0aab8;
   --ms-unsel-hover: #1c2430;
   --ms-focus: #9dbad3;
-  --ms-mid-fg: #f4cf73;
+  --ms-mid-fg: #d9bf82;
   color: var(--ms-text);
 }
 
@@ -603,7 +609,6 @@ a {
   padding: 12px 20px 16px;
   background: var(--ms-sidebar);
   border-top: 1px solid var(--ms-border);
-  box-shadow: 0 -8px 16px -12px rgb(0 0 0 / 0.5);
 }
 
 @media (max-width: 1200px) {
@@ -847,7 +852,6 @@ body {
   align-items: center;
   gap: 12px;
   padding: 14px 16px;
-  box-shadow: 0 8px 24px -12px rgb(0 0 0 / 0.5);
 }
 
 .ms-privacy-hint {
@@ -1069,12 +1073,24 @@ body {
 .ms-select-card[data-selected] {
   background: var(--ms-surface-active);
   border-color: var(--ms-sel-bg);
-  box-shadow:
-    inset 4px 0 0 var(--ms-sel-bg),
-    0 0 0 1px var(--ms-sel-bg);
 }
 
 .ms-select-card:has(button:focus-visible) {
   outline: 2px solid var(--ms-focus);
   outline-offset: 2px;
+}
+
+.ms-patient-code {
+  color: var(--ms-muted);
+  font-size: 0.8em;
+  font-weight: 400;
+}
+
+.ms-patient-cell > span:first-child {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.ms-patient-code {
+  white-space: nowrap;
 }

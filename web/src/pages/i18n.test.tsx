@@ -38,14 +38,11 @@ describe('сторінка входу: англійська за замовчу�
       { route: '/login', me: null },
     );
     expect(await screen.findByRole('button', { name: 'Sign in' })).toBeInTheDocument();
-    expect(
-      screen.getByText('Not a medical device. The physician makes the final decision.'),
-    ).toBeInTheDocument();
+    expect(document.body).not.toHaveTextContent('Not a medical device');
     expect(document.documentElement.lang).toBe('en');
 
     await userEvent.click(within(screen.getByTestId('language-switch')).getByText('UK'));
     expect(await screen.findByRole('button', { name: 'Увійти' })).toBeInTheDocument();
-    expect(screen.getByText('Не є медичним виробом. Рішення приймає лікар.')).toBeInTheDocument();
     expect(localStorage.getItem('ms-lang')).toBe('uk');
     expect(document.documentElement.lang).toBe('uk');
     expect(sessionStorage.getItem('ms-lang-chosen')).toBe('uk');
@@ -206,8 +203,7 @@ describe('картка: «у N× частіше, ніж зазвичай»', () 
     expect(within(row).getByTestId('relative')).toHaveTextContent('у 5× частіше, ніж зазвичай');
     await userEvent.hover(within(row).getByTestId('relative'));
     expect(
-      (await screen.findAllByText('Ймовірність 21%; звичайна поширеність цього стану 4% (дані навчання).'))
-        .length,
+      (await screen.findAllByText('Ймовірність 21%, звичайна поширеність цього стану 4%.')).length,
     ).toBeGreaterThan(0);
   });
 
@@ -253,7 +249,7 @@ describe('код пацієнта: P- в англійській, П- в укра
     );
     renderUi(<WorklistPage live="live" />, { me: me({ locale: 'en' }) });
     expect(await screen.findByText('P-0003 · №0006')).toBeInTheDocument();
-    expect(screen.getByPlaceholderText('Study no. or patient code (P-0187)')).toBeInTheDocument();
+    expect(screen.getByPlaceholderText('Study no., patient code or name')).toBeInTheDocument();
     await i18n.changeLanguage('uk');
     expect(await screen.findByText('П-0003 · №0006')).toBeInTheDocument();
   });

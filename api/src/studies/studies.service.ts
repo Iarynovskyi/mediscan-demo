@@ -18,7 +18,7 @@ import { contradictingSentences, sentences } from '../report/contradictions';
 import type { Analysis, Patient, Prisma, Review, Study, User } from '../generated/prisma/client';
 import { InferenceClient, InferenceError } from '../inference/inference.client';
 import { PrismaService } from '../prisma/prisma.service';
-import { buildSummary, summaryNote } from '../summary/summary';
+import { buildSummary } from '../summary/summary';
 import { DEFAULT_LANG, type Lang } from '../i18n/messages';
 import type {
   FindingDto,
@@ -212,6 +212,7 @@ export class StudiesService {
       number: r.number,
       numberLabel: studyLabel(r.number),
       patientCode: r.patient.code,
+      patientName: r.patient.displayName,
       patientSex: r.patient.sex,
       patientBirthYear: r.patient.birthYear,
       note: r.note,
@@ -325,7 +326,6 @@ export class StudiesService {
             lang,
           )
         : null,
-      summaryNote: a ? summaryNote(lang) : null,
       demoTruth: this.demoTruth.forCard(r.studyInstanceUid, a ? preds : null),
       reportEn: a
         ? {

@@ -1,11 +1,12 @@
 import { useTranslation } from 'react-i18next';
+
+import { PatientName } from '../components/PatientName';
 import { Button } from '@mantine/core';
 import { Link, useSearchParams } from 'react-router';
 
 import { useUploads } from '../api/client';
 import type { Upload } from '../api/types';
 import { useAuth } from '../auth/AuthProvider';
-import { Disclaimer } from '../components/Disclaimer';
 import { UploadReason, UploadStatus, UploadWarnings, uploadMeta } from '../components/uploads/UploadStatus';
 import { timeLabel } from '../lib/format';
 
@@ -52,7 +53,7 @@ export function SentRow({ u, doctor, fresh }: { u: Upload; doctor: boolean; fres
       <FileIcon />
       <div style={{ flex: '1 1 220px', minWidth: 0, display: 'flex', flexDirection: 'column', gap: 2 }}>
         <span style={{ fontWeight: 600, overflowWrap: 'anywhere' }}>
-          {u.patientCode} · {name}
+          <PatientName code={u.patientCode} name={u.patientName} /> · {name}
           {fresh && (
             <span style={{ color: 'var(--ms-new-fg)', fontSize: 12, fontWeight: 500 }}>
               {' '}
@@ -84,9 +85,9 @@ export function SentPage() {
       <header style={{ display: 'flex', alignItems: 'flex-end', gap: 12, flexWrap: 'wrap' }}>
         <div style={{ display: 'flex', flexDirection: 'column', gap: 4, flex: '1 1 300px' }}>
           <h1 style={{ margin: 0, fontSize: 24, fontWeight: 700 }}>{t('sent.title')}</h1>
-          <span style={{ color: 'var(--ms-muted)' }}>
-            {batch.size ? t('sent.batch', { count: batch.size }) : t('sent.intro')}
-          </span>
+          {batch.size > 0 && (
+            <span style={{ color: 'var(--ms-muted)' }}>{t('sent.batch', { count: batch.size })}</span>
+          )}
         </div>
         <Button component={Link} to="/upload">
           {t('sent.more')}
@@ -105,8 +106,6 @@ export function SentPage() {
           <div style={{ padding: '14px 16px', color: 'var(--ms-muted)' }}>{t('recentEmpty')}</div>
         )}
       </section>
-      {!hasRole('doctor') && <span style={{ color: 'var(--ms-faint)', fontSize: 12 }}>{t('techNote')}</span>}
-      <Disclaimer />
     </>
   );
 }

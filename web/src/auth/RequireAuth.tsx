@@ -4,7 +4,6 @@ import type { ReactNode } from 'react';
 import { Link, Navigate, useLocation } from 'react-router';
 
 import type { Role } from '../api/types';
-import { Disclaimer } from '../components/Disclaimer';
 import { afterLogout } from './access';
 import { useAuth } from './AuthProvider';
 
@@ -43,7 +42,6 @@ export function Forbidden() {
       <h1 style={{ margin: 0, fontSize: 20 }}>{t('forbidden.title')}</h1>
       <span style={{ color: 'var(--ms-muted)' }}>{t('forbidden.text')}</span>
       <Link to="/">{t('common:notFound.toWorklist')}</Link>
-      <Disclaimer />
     </div>
   );
 }

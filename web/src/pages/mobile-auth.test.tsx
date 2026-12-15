@@ -7,7 +7,6 @@ import { afterLogin, afterLogout, homeFor } from '../auth/access';
 import { RequireAuth } from '../auth/RequireAuth';
 import { detail, item, me, predictions, summary } from '../test/fixtures';
 import { mockFetch, renderUi } from '../test/render';
-import { AboutPage } from './AboutPage';
 import { MobilePage } from './MobilePage';
 import { StudyPage } from './StudyPage';
 import { WorklistPage } from './WorklistPage';
@@ -29,9 +28,8 @@ function renderStudy(d: StudyDetail) {
   );
 }
 
-const NOTE = 'Не вище «можливо», бо модель знайшла можливу патологію: перелом (21%).';
-const RULE =
-  '«Без патологій» не буває вище «можливо», якщо модель знайшла хоча б одну патологію (вище її порогу).';
+const NOTE = 'Не вище «можливо», бо знайдено можливу патологію: перелом (21%).';
+const RULE = '«Без патологій» не буває вище «можливо», якщо хоча б одна патологія вище свого порогу.';
 
 describe('«Без патологій · можливо · 60 %»: чому не вище', () => {
   it('біля рядка: підказка з фактичних даних (aria-describedby); у легенді: правило одним реченням', async () => {
@@ -59,37 +57,6 @@ describe('«Без патологій · можливо · 60 %»: чому не
     expect(within(row).getByTestId('level-note')).toHaveTextContent(NOTE);
     expect(within(list).getAllByTestId('level-note')).toHaveLength(1);
     expect(within(list).getByTestId('level-legend')).toHaveTextContent(RULE);
-  });
-});
-
-describe('«Про систему»: правило ризику з api', () => {
-  it('рівні й ризик: тексти з api; застарілого «лише за патологією «ймовірно»» немає', async () => {
-    const riskRule =
-      '«Першочергово»: критичний стан (пневмоторакс, плевральний випіт, набряк легень) з рівнем «ймовірно» ' +
-      'або будь-яка патологія з імовірністю від 70%.';
-    mockFetch({
-      '/api/about': {
-        version: '0.1.0',
-        facility: 'Лікарня',
-        rules: {
-          level: { likelyMin: 0.5, displayMethod: 'spec90', noFindingCapped: true },
-          risk: {
-            critical: ['Pneumothorax', 'Pleural Effusion', 'Edema'],
-            highProbability: 0.7,
-            nonPathology: ['No Finding', 'Support Devices'],
-          },
-        },
-        model: null,
-      },
-    });
-    renderUi(<AboutPage />);
-    expect(await screen.findByTestId('about-risk-rule')).toHaveTextContent(`Ризик сортування. ${riskRule}`);
-    expect(screen.getByTestId('about-risk-rule')).toHaveTextContent(
-      '«Без патологій» і «Медичні пристрої» патологією не вважаються.',
-    );
-    expect(screen.getByTestId('about-level-rule')).toHaveTextContent('Поріг показу «можливо»');
-    expect(screen.getByTestId('about-level-rule')).toHaveTextContent(RULE);
-    expect(document.body).not.toHaveTextContent('лише за патологією з рівнем «ймовірно»');
   });
 });
 

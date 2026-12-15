@@ -9,7 +9,7 @@ import { mockFetch, renderUi } from '../test/render';
 import { defaultClass, StudyPage } from './StudyPage';
 import { findingsText, WorklistPage } from './WorklistPage';
 
-const DISCLAIMER = 'Не є медичним виробом. Рішення приймає лікар.';
+const DISCLAIMER = /Не є медичним виробом|Рішення приймає лікар/;
 
 afterEach(() => vi.unstubAllGlobals());
 
@@ -64,6 +64,41 @@ describe('findingsText', () => {
   });
 });
 
+describe('пацієнт: введене лаборантом ім’я, внутрішній номер дрібно', () => {
+  it('робочий список і пошук за ім’ям', async () => {
+    const fetch = mockFetch({
+      '/api/studies': { items: [item({ patientName: 'Іваненко Петро' })], total: 1, page: 1, pageSize: 50 },
+      '/api/studies/summary': summary,
+    });
+    renderUi(<WorklistPage live="live" />);
+    const row = await screen.findByRole('row', { name: 'Іваненко Петро (П-0003) №0006' });
+    expect(within(row).getByTestId('patient-code')).toHaveTextContent('П-0003');
+    await userEvent.type(screen.getByRole('textbox', { name: /ім’ям пацієнта/ }), 'Іваненко');
+    await waitFor(() =>
+      expect(fetch.mock.calls.some(([u]) => decodeURIComponent(String(u)).includes('search=Іваненко'))).toBe(
+        true,
+      ),
+    );
+  });
+
+  it('заголовок картки: ім’я, код поруч; демо-знімок без імені: лише код', async () => {
+    const d = detail({ patientName: 'Іваненко Петро' });
+    mockFetch({
+      [`/api/studies/${d.id}`]: d,
+      [`POST /api/studies/${d.id}/lock`]: d.review,
+      [`DELETE /api/studies/${d.id}/lock`]: () => ({ status: 204 }),
+    });
+    renderUi(
+      <Routes>
+        <Route path="/studies/:id" element={<StudyPage />} />
+      </Routes>,
+      { route: `/studies/${d.id}` },
+    );
+    const h1 = await screen.findByRole('heading', { level: 1, name: /Іваненко Петро/ });
+    expect(within(h1).getByTestId('patient-code')).toHaveTextContent('П-0003');
+  });
+});
+
 describe('WorklistPage', () => {
   it('показує рядки, лічильники черг і ризиків, дисклеймер; фільтр ризику змінює запит', async () => {
     const rows = [
@@ -86,7 +121,7 @@ describe('WorklistPage', () => {
     expect(screen.getByText('Аналіз триває…')).toBeInTheDocument();
     expect(screen.getByRole('tab', { name: 'Основна черга · 3' })).toHaveAttribute('aria-selected', 'true');
     expect(screen.getByRole('tab', { name: 'Ненадійні знімки · 1' })).toBeInTheDocument();
-    expect(screen.getByText(DISCLAIMER)).toBeInTheDocument();
+    expect(document.body).not.toHaveTextContent(DISCLAIMER);
     const score = screen.getAllByTestId('triage-score')[0];
     expect(score).toHaveTextContent(/^бал 0,96$/);
     expect(screen.getAllByTestId('score-hint')).toHaveLength(1);
@@ -99,7 +134,7 @@ describe('WorklistPage', () => {
     await waitFor(() =>
       expect(fetch.mock.calls.some(([u]) => String(u).includes('queue=unreliable'))).toBe(true),
     );
-    expect(screen.getByText(/Ці знімки система не оцінювала/)).toBeInTheDocument();
+    expect(screen.getByText(/Погана якість або це не рентгенограма/)).toBeInTheDocument();
   });
 
   it('«Сховати переглянуті» змінює запит; медіана до перегляду; ручне завантаження: посилання на /upload', async () => {
@@ -166,11 +201,10 @@ describe('WorklistPage', () => {
     });
     expect(await screen.findByText('П-0003 · №0006')).toBeInTheDocument();
     expect(screen.queryByText('Ризик')).not.toBeInTheDocument();
-    expect(screen.queryByText('Основні знахідки моделі')).not.toBeInTheDocument();
+    expect(screen.queryByText('Основні знахідки')).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /Першочергово/ })).not.toBeInTheDocument();
     expect(screen.queryByText('Відкрити')).not.toBeInTheDocument();
     expect(screen.getByText('Переглянуто лікарями за 24 год')).toBeInTheDocument();
-    expect(screen.getByText(/Результати моделі й висновки бачать лише лікарі/)).toBeInTheDocument();
   });
 });
 
@@ -189,12 +223,34 @@ describe('StudyPage', () => {
     );
   }
 
-  it('сортування, динаміка з попередженням про проєкції, стани, дисклеймер', async () => {
-    renderStudy();
+  it('сортування: категорія і коротка причина, деталі за «Чому?»; динаміка, стани, без дисклеймера', async () => {
+    renderStudy(
+      detail({
+        riskReason: {
+          risk: 'high',
+          deferrableScore: false,
+          highProbability: 0.7,
+          criticalLikely: [{ name_en: 'Pneumothorax', probability: 0.81, hidden: false }],
+          strong: [],
+          criticalPossible: [],
+          likelyNonCritical: [],
+        },
+      }),
+    );
     expect(await screen.findByText(/Пацієнт П-0003 · дослідження №0006 · PA/)).toBeInTheDocument();
     const triage = screen.getByRole('region', { name: 'Сортування' });
     expect(within(triage).getByText('Першочергово')).toBeInTheDocument();
-    expect(within(triage).getByText(/чутливість 95%/)).toBeInTheDocument();
+    expect(within(triage).queryByText(/чутливість 95%/)).toBeNull();
+    expect(within(triage).getByTestId('risk-short')).toHaveTextContent(
+      'Ймовірний критичний стан: пневмоторакс.',
+    );
+    expect(within(triage).queryByTestId('risk-reason')).toBeNull();
+    await userEvent.click(within(triage).getByRole('button', { name: 'Чому?' }));
+    expect(within(triage).getByTestId('triage-details')).toHaveTextContent(/чутливість 95%/);
+    expect(within(triage).getByTestId('triage-details')).toHaveTextContent(/бал 0,\d+/);
+    expect(within(triage).getByTestId('risk-reason')).toHaveTextContent(
+      'Першочергово: критичний стан «ймовірно»: пневмоторакс.',
+    );
     const dyn = screen.getByRole('region', { name: 'Динаміка' });
     expect(within(dyn).getByRole('alert')).toHaveTextContent('Різні проєкції (AP/PA)');
     expect(within(dyn).getByText('не порівнюється')).toBeInTheDocument();
@@ -203,7 +259,8 @@ describe('StudyPage', () => {
     expect(within(states).getAllByTestId(/^condition-/)).toHaveLength(3);
     await userEvent.click(within(states).getByText('Показати всі 14 станів'));
     expect(within(states).getAllByRole('button', { name: /%/ })).toHaveLength(14);
-    expect(screen.getByText(DISCLAIMER)).toBeInTheDocument();
+    expect(document.body).not.toHaveTextContent(DISCLAIMER);
+    expect(document.body).not.toHaveTextContent(/run_0|пороги f1|модель/);
   });
 
   it('рівень: головне, відсоток дрібний і сірий з підказкою про калібровану ймовірність', async () => {
@@ -227,7 +284,7 @@ describe('StudyPage', () => {
     expect(screen.queryByTestId('pdf-uk')).toBeNull();
     await userEvent.keyboard('{Escape}');
     expect(screen.getAllByRole('button', { name: /^Згоден:/ })[0]).toBeEnabled();
-    await userEvent.click(screen.getByRole('tab', { name: /Текст моделі \(EN\)/ }));
+    await userEvent.click(screen.getByRole('tab', { name: /Автоматичний опис \(EN\)/ }));
     const flagged = screen.getByText('No pneumothorax.');
     expect(flagged.tagName).toBe('MARK');
     expect(screen.getByText('Small left apical pneumothorax.').tagName).not.toBe('MARK');

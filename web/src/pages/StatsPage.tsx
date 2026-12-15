@@ -8,7 +8,6 @@ import { useTranslation } from 'react-i18next';
 import { errorText, useStats, verdictsCsvUrl } from '../api/client';
 import type { Stats } from '../api/types';
 import { useAuth } from '../auth/AuthProvider';
-import { Disclaimer } from '../components/Disclaimer';
 import i18n, { intlLocale } from '../i18n';
 import { className, num, pct as pctFmt } from '../lib/format';
 
@@ -245,9 +244,10 @@ export function StatsPage() {
           <h1 style={{ margin: 0, fontSize: 24, fontWeight: 700 }}>{t('title')}</h1>
           <span style={{ color: 'var(--ms-muted)' }}>
             {s
-              ? `${s.period.from === s.period.to ? dayLabel(s.period.from) : `${dayLabel(s.period.from)}-${dayLabel(s.period.to)}`} · `
+              ? s.period.from === s.period.to
+                ? dayLabel(s.period.from)
+                : `${dayLabel(s.period.from)} - ${dayLabel(s.period.to)}`
               : ''}
-            {t('fromDb')}
             {isFetching && !isLoading ? t('worklist:updating') : ''}
           </span>
         </div>
@@ -384,23 +384,6 @@ export function StatsPage() {
           </>
         )}
       </div>
-
-      {s && s.settings.length > 0 && (
-        <span style={{ color: 'var(--ms-faint)', fontSize: 12 }} data-testid="stats-settings">
-          {t('settings.lead')}{' '}
-          {s.settings
-            .map((x) =>
-              t('settings.item', {
-                method: t(`admin:method.${x.thresholdMethod}`, { defaultValue: x.thresholdMethod }),
-                target: x.triageTarget ? pctFmt(x.triageTarget) : '-',
-                count: x.studies,
-              }),
-            )
-            .join('; ')}
-          . {t('settings.note')}
-        </span>
-      )}
-      <Disclaimer />
     </>
   );
 }

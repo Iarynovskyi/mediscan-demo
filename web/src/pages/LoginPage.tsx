@@ -134,26 +134,8 @@ export function LoginPage() {
                 </button>
               ))}
             </div>
-            <span style={{ color: 'var(--ms-faint)', fontSize: 12 }}>{t('demo.passwords')}</span>
           </div>
         </form>
-
-        <div
-          style={{
-            display: 'flex',
-            flexDirection: 'column',
-            gap: 8,
-            color: 'var(--ms-muted)',
-            fontSize: 13,
-            textAlign: 'center',
-          }}
-        >
-          <span style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8 }}>
-            <span aria-hidden style={{ width: 8, height: 8, borderRadius: 4, background: 'var(--ms-ok)' }} />
-            {t('localServer')}
-          </span>
-          <span style={{ color: 'var(--ms-faint)', fontSize: 12 }}>{t('common:disclaimer')}</span>
-        </div>
       </div>
     </div>
   );

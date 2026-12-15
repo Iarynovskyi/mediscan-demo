@@ -11,7 +11,8 @@ import { ViewSwitch } from '../components/ViewSwitch';
 import { PatientField } from '../components/uploads/PatientField';
 import { CheckXrayNote, UploadReason, UploadStatus } from '../components/uploads/UploadStatus';
 import { draftFields, hasErrors, localDate, validateDraft, type View } from '../lib/draft';
-import { patientLabel, timeLabel } from '../lib/format';
+import { PatientName } from '../components/PatientName';
+import { timeLabel } from '../lib/format';
 import {
   type Bitmap,
   type CropRect,
@@ -297,7 +298,6 @@ export function MobilePage() {
         </Editor>
       ) : (
         <>
-          <span style={{ color: 'var(--ms-muted)', fontSize: 13 }}>{t('steps')}</span>
           <button
             type="button"
             onClick={() => camera.current?.click()}
@@ -336,22 +336,6 @@ export function MobilePage() {
           <Button variant="default" size="lg" h={52} onClick={() => gallery.current?.click()}>
             {t('gallery')}
           </Button>
-          <div
-            style={{
-              background: 'var(--ms-surface)',
-              border: '1px solid var(--ms-border)',
-              borderRadius: 12,
-              padding: 14,
-              display: 'flex',
-              flexDirection: 'column',
-              gap: 6,
-              fontSize: 13,
-              color: 'var(--ms-text-soft)',
-            }}
-          >
-            <span style={{ fontWeight: 600, color: 'var(--ms-text)' }}>{t('tipTitle')}</span>
-            <span>{t('tip')}</span>
-          </div>
         </>
       )}
       <input
@@ -411,7 +395,7 @@ export function MobilePage() {
                 style={{ flex: '1 1 auto', minWidth: 0, display: 'flex', flexWrap: 'wrap', gap: '0 8px' }}
               >
                 <span style={{ fontWeight: 600, whiteSpace: 'nowrap' }} data-testid="mobile-upload-number">
-                  {patientLabel(u.patientCode)}
+                  <PatientName code={u.patientCode} name={u.patientName} />
                   {u.numberLabel ? ` · ${u.numberLabel}` : ''}
                 </span>
                 <span
@@ -432,9 +416,6 @@ export function MobilePage() {
           </div>
         ))}
       </section>
-      <span style={{ color: 'var(--ms-faint)', fontSize: 12, textAlign: 'center' }}>
-        {t('doctorOnly')} {t('common:disclaimer')}
-      </span>
       <ViewSwitch to="full" />
     </div>
   );

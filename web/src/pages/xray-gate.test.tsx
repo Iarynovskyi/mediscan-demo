@@ -1,12 +1,11 @@
 import { screen, within } from '@testing-library/react';
 import { Route, Routes } from 'react-router';
 
-import type { InputCheck, StudyDetail, Upload } from '../api/types';
+import type { StudyDetail, Upload } from '../api/types';
 import i18n from '../i18n';
 import { rememberIds } from '../lib/photo';
 import { detail, me } from '../test/fixtures';
 import { mockFetch, renderUi } from '../test/render';
-import { AboutPage } from './AboutPage';
 import { MobilePage } from './MobilePage';
 import { SentPage } from './SentPage';
 import { StudyPage } from './StudyPage';
@@ -123,51 +122,9 @@ describe('картка: сумнів «рентген чи ні»', () => {
       { route: `/studies/${d.id}` },
     );
     const note = await screen.findByTestId('check-xray');
-    expect(note).toHaveTextContent('Перевірте, чи це рентгенограма: модель не впевнена');
+    expect(note).toHaveTextContent('Перевірте, чи це рентгенограма грудної клітки. Аналіз виконано.');
     const triage = screen.getByRole('region', { name: 'Сортування' });
     expect(within(triage).getAllByText(/Перевірте, чи це рентгенограма/)).toHaveLength(1);
-    expect(triage).toHaveTextContent('Якість знімка: без зауважень');
-  });
-});
-
-describe('«Про систему»: перевірка входу', () => {
-  const CHECK: InputCheck = {
-    arch: 'mobilenetv3_small_100',
-    threshold: 0.042,
-    softThreshold: 0.00001,
-    xray: {
-      hardClean: { rate: 0.0011, ci95: [0.0006, 0.0018], k: 13, n: 12185 },
-      hardPhoto: { rate: 0.0046, ci95: [0.0035, 0.006], k: 56, n: 12185 },
-      softClean: { rate: 0.0058, ci95: [0.0046, 0.0073], k: 71, n: 12185 },
-      softPhoto: { rate: 0.0274, ci95: [0.0247, 0.0305], k: 334, n: 12185 },
-    },
-    notXray: {
-      imagenette_val_gray: { rate: 1, ci95: [0.999, 1], k: 3925, n: 3925 },
-      lfw_test: { rate: 1, ci95: [0.9981, 1], k: 2006, n: 2006 },
-    },
-  };
-
-  it.each([
-    [
-      'uk',
-      '«Перезняти»: 0,11% знімків з апарата і 0,46% фото екрана; попередження: 0,58% і 2,74%',
-      /^фото предметів \(сірі\): 100% з 3\s925; обличчя \(сірі\): 100% з 2\s006$/,
-    ],
-    [
-      'en',
-      '“Retake”: 0.11% of device images and 0.46% of screen photos; warning: 0.58% and 2.74%',
-      /^photos of objects \(grey\): 100% of 3,925; faces \(grey\): 100% of 2,006$/,
-    ],
-  ] as const)('%s', async (lang, xray, notXray) => {
-    await i18n.changeLanguage(lang);
-    mockFetch(
-      { '/api/about': { version: '0.1.0', facility: '-', model: { run: 'run_062', inputCheck: CHECK } } },
-      { me: me({ locale: lang }) },
-    );
-    renderUi(<AboutPage />, { me: me({ locale: lang }) });
-    const block = await screen.findByTestId('input-check');
-    expect(block).toHaveTextContent('mobilenetv3_small_100');
-    expect(within(block).getByTestId('input-check-xray')).toHaveTextContent(xray);
-    expect(within(block).getByTestId('input-check-not-xray').textContent).toMatch(notXray);
+    expect(triage).not.toHaveTextContent('Якість знімка');
   });
 });

@@ -100,7 +100,6 @@ export function WakeGate({ children }: { children: ReactNode }) {
           <Logo size={36} />
           <h1 style={{ margin: 0, fontSize: 20, fontWeight: 700 }}>{t('wake.title')}</h1>
         </div>
-        <span style={{ color: 'var(--ms-text-soft)' }}>{t('wake.text')}</span>
         <ul
           style={{
             listStyle: 'none',

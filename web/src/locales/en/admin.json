@@ -1,6 +1,5 @@
 {
   "title": "Administration",
-  "intro": "Users, the model and thresholds, connections. Every change is written to the audit log.",
   "method": {
     "f1": "F1",
     "youden": "Youden",
@@ -21,28 +20,11 @@
     }
   },
   "settings": {
-    "saved": "{{what}}. Applies to new studies; already assessed ones keep the previous settings.",
+    "saved": "{{what}}. Applies to new studies. Studies already assessed keep the previous settings.",
     "changedBy": "Changed: {{login}}, {{date}}.",
-    "defaults": "Not changed: the model service defaults apply ({{method}}, {{pct}}).",
+    "defaults": "Not changed, the defaults apply ({{method}}, {{pct}}).",
     "usage": "Studies assessed with the settings:",
     "notRecomputed": "Older studies are not recomputed."
-  },
-  "model": {
-    "title": "Model",
-    "unavailable": "Model service unavailable",
-    "noAnswer": "No response from the model service.",
-    "classifier": "Classifier",
-    "classifierValue": "{{arch}}, 14 conditions",
-    "params": " · {{n}} M parameters",
-    "text": "Text generation",
-    "decoder": "decoder {{decoder}}",
-    "notLoaded": " (not loaded)",
-    "nihNote": " (NIH: 10 conditions)",
-    "bundle": "Bundle version",
-    "runtimeMismatch": " · runtime does not match the bundle",
-    "service": "Model service",
-    "serviceValue": "version {{version}} · {{device}} · input guard v{{guard}}",
-    "aurocAuto": "Macro AUROC, automatic labels (val / test MIMIC / NIH)"
   },
   "threshold": {
     "title": "“Detected” threshold (sorting)",
@@ -66,7 +48,7 @@
   "triage": {
     "title": "Sorting: “can wait”",
     "sensitivity": "Sensitivity {{pct}}",
-    "desc": "defers ~{{deferred}} of images; specificity {{spec}}",
+    "desc": "defers ~{{deferred}} of images, specificity {{spec}}",
     "changed": "Triage target: {{pct}}",
     "note": "Numbers from the MIMIC validation set. In a population with fewer sick patients the system will defer more images. At 98% there are fewer missed pathologies, but also fewer “can wait” images."
   },
@@ -76,7 +58,7 @@
     "works": ": working",
     "down": ": unavailable",
     "worksShort": "working",
-    "model": "Model (HF Space)",
+    "model": "Analysis service",
     "modelValue": "{{space}} · connect {{ms}} ms · queue {{queue}}",
     "db": "Database",
     "lastStudy": "Last study in the system: {{number}} at {{time}} ({{source}}).",
@@ -98,7 +80,7 @@
     },
     "tempTitle": "Temporary password",
     "tempFor": "Password for",
-    "tempText": "Hand it over in person; at the first sign-in the system asks to change it.",
+    "tempText": "Hand it over in person. At the first sign-in the system asks to change it.",
     "tempOnce": "After closing this window the password is no longer shown. If it is lost, reset it again.",
     "copied": "Copied",
     "copy": "Copy",
@@ -120,8 +102,8 @@
     "disable": "Disable",
     "enable": "Enable",
     "new": "New user",
-    "loginHint": "Lowercase Latin letters, digits, “.”, “-”, “_”; 3-32 characters",
-    "tempNote": "A temporary password will be generated and shown once; it must be changed at the first sign-in.",
+    "loginHint": "Lowercase Latin letters, digits, “.”, “-”, “_”, 3-32 characters",
+    "tempNote": "A temporary password is generated and shown once. It must be changed at the first sign-in.",
     "create": "Create",
     "rolesFor": "Roles: {{login}}",
     "rolesNote": "After the change the user’s open sessions are closed, the new permissions apply from the next sign-in.",

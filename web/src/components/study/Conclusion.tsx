@@ -240,9 +240,6 @@ export function Conclusion({ s, api }: { s: StudyDetail; api?: ReviewApi }) {
               <span style={{ color: 'var(--ms-muted)' }}>{t('dynamics.afterAnalysis')}</span>
             )}
           </div>
-          <span data-testid="summary-note" style={{ color: 'var(--ms-faint)', fontSize: 12 }}>
-            {s.summaryNote ?? t('conclusion.summaryNote')}
-          </span>
         </>
       ) : (
         <>
@@ -262,21 +259,22 @@ export function Conclusion({ s, api }: { s: StudyDetail; api?: ReviewApi }) {
               <span style={{ color: 'var(--ms-muted)' }}>{t('conclusion.noText')}</span>
             )}
           </div>
-          <span style={{ color: 'var(--ms-faint)', fontSize: 12 }}>
-            {t('conclusion.modelNote')}
-            {nFlagged > 0 && t('conclusion.flagged', { count: nFlagged })}
-            {nRemoved > 0 &&
-              t('conclusion.removed', {
-                count: nRemoved,
-                reasons: [
-                  ...new Set(
-                    report!.removedSentences.map((r) =>
-                      t(`conclusion.removedReason.${r.reason}`, { defaultValue: r.reason }),
+          {(nFlagged > 0 || nRemoved > 0) && (
+            <span style={{ color: 'var(--ms-faint)', fontSize: 12 }}>
+              {nFlagged > 0 && t('conclusion.flagged', { count: nFlagged })}
+              {nRemoved > 0 &&
+                t('conclusion.removed', {
+                  count: nRemoved,
+                  reasons: [
+                    ...new Set(
+                      report!.removedSentences.map((r) =>
+                        t(`conclusion.removedReason.${r.reason}`, { defaultValue: r.reason }),
+                      ),
                     ),
-                  ),
-                ].join(', '),
-              })}
-          </span>
+                  ].join(', '),
+                })}
+            </span>
+          )}
         </>
       )}
 
@@ -342,7 +340,7 @@ export function Conclusion({ s, api }: { s: StudyDetail; api?: ReviewApi }) {
           <span style={{ flex: '1 1 200px' }}>
             {t('conclusion.confirmed', { login: confirmed.login, time: hm(confirmed.at) })}
           </span>
-          <Link to="/" style={{ color: '#B5F0CF', fontWeight: 600 }}>
+          <Link to="/" style={{ color: 'inherit', fontWeight: 600 }}>
             {t('common:notFound.toWorklist')}
           </Link>
           {review?.canUnconfirm && api && <UnconfirmButton api={api} />}

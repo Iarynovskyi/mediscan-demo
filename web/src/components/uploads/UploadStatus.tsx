@@ -3,7 +3,8 @@ import { useTranslation } from 'react-i18next';
 import { codedErrorText } from '../../api/client';
 import type { Upload, UploadStage } from '../../api/types';
 import i18n, { intlLocale } from '../../i18n';
-import { patientLabel, riskLabel, warningText } from '../../lib/format';
+import { riskLabel, warningText } from '../../lib/format';
+import { patientText } from '../PatientName';
 import { tone } from '../badges';
 
 type Tone = Parameters<typeof tone>[0];
@@ -128,7 +129,7 @@ export const KIND_LABEL: Record<Upload['kind'], string> = { jpeg: 'JPEG', png: '
 
 export function uploadMeta(u: Upload): string {
   const what = u.device === 'mobile' ? i18n.t('upload:phonePhoto') : KIND_LABEL[u.kind];
-  return [what, sizeLabel(u.sizeBytes), patientLabel(u.patientCode), u.numberLabel]
+  return [what, sizeLabel(u.sizeBytes), patientText(u.patientCode, u.patientName), u.numberLabel]
     .filter(Boolean)
     .join(' · ');
 }

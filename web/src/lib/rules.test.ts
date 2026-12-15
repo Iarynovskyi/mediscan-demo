@@ -33,7 +33,7 @@ describe('правила рівнів і ризику: з параметрів a
         'probability, only “Review”.',
     );
     expect(riskRuleText({ ...RISK, generalSigns: [] })).not.toContain('General signs');
-    expect(levelRuleText(LEVEL)).toMatch(/^“Likely”: calibrated probability of at least 50%/);
+    expect(levelRuleText(LEVEL)).toMatch(/^“Likely” means a calibrated probability of at least 50%/);
   });
 
   it('пояснення ризику: стан вище порогу сортування, але нижче порогу показу', async () => {
@@ -98,7 +98,7 @@ describe('правила рівнів і ризику: з параметрів a
     await i18n.changeLanguage('uk');
     expect(
       levelNoteText({ pathologies: [{ name_en: 'Fracture', probability: 0.21, level: 'possible' }] }),
-    ).toBe('Не вище «можливо», бо модель знайшла можливу патологію: перелом (21%).');
+    ).toBe('Не вище «можливо», бо знайдено можливу патологію: перелом (21%).');
     expect(
       levelNoteText({
         pathologies: [
@@ -106,6 +106,6 @@ describe('правила рівнів і ризику: з параметрів a
           { name_en: 'Fracture', probability: 0.21, level: 'possible' },
         ],
       }),
-    ).toBe('Не вище «можливо», бо модель знайшла можливі патології: ателектаз (35%), перелом (21%).');
+    ).toBe('Не вище «можливо», бо знайдено можливі патології: ателектаз (35%), перелом (21%).');
   });
 });

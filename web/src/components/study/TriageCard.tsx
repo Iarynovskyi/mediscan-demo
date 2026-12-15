@@ -1,9 +1,11 @@
+import { Button } from '@mantine/core';
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { codedErrorText, useModelDown } from '../../api/client';
 import type { StudyDetail } from '../../api/types';
 import { levelOf, num, pct, warningText } from '../../lib/format';
-import { riskReasonText } from '../../lib/rules';
+import { riskReasonShort, riskReasonText } from '../../lib/rules';
 import { ScoreLabel } from '../badges';
 
 const NOT_FINDINGS = new Set(['No Finding', 'Support Devices']);
@@ -29,6 +31,7 @@ function Warn() {
 export function TriageCard({ s }: { s: StudyDetail }) {
   const modelDown = useModelDown();
   const { t: tr } = useTranslation('study');
+  const [why, setWhy] = useState(false);
   const a = s.analysis;
   let tone: 'high' | 'mid' | 'low' | 'unrel' | 'neutral' = 'neutral';
   let title = tr('common:risk.analyzing');
@@ -43,6 +46,7 @@ export function TriageCard({ s }: { s: StudyDetail }) {
   }
   const t = a?.triage;
   const reason = riskReasonText(s.riskReason);
+  const short = riskReasonShort(s.riskReason);
   const checkXray =
     s.status !== 'unreliable' && (a?.inputWarnings ?? []).some((w) => w.code === 'maybe_not_xray');
   const warnings = (a?.inputWarnings ?? []).filter((w) => !(checkXray && w.code === 'maybe_not_xray'));
@@ -66,13 +70,13 @@ export function TriageCard({ s }: { s: StudyDetail }) {
       <div style={{ display: 'flex', alignItems: 'center', gap: 8, color: `var(--ms-${tone}-fg)` }}>
         {(tone === 'high' || tone === 'unrel') && <Warn />}
         <span style={{ fontWeight: 700, fontSize: 16 }}>{title}</span>
-        <div style={{ flex: 1 }} />
-        {t && s.status !== 'unreliable' && (
-          <span style={{ fontSize: 13 }}>
-            <ScoreLabel score={t.score} withHint />
-          </span>
-        )}
       </div>
+      {short && (
+        <span style={{ fontSize: 13 }} data-testid="risk-short">
+          {short}
+        </span>
+      )}
+      {noClearFindings && <span style={{ fontSize: 13 }}>{tr('triage.noClearFindings')}</span>}
       {s.status === 'failed' && (
         <span style={{ fontSize: 13 }}>
           {tr('triage.failedText', { error: s.error ? codedErrorText(s.error) : tr('common:status.failed') })}
@@ -88,26 +92,6 @@ export function TriageCard({ s }: { s: StudyDetail }) {
           {modelDown ? tr('triage.modelDown') : tr('triage.analyzing')}
         </span>
       )}
-      {t && s.status !== 'unreliable' && (
-        <span style={{ fontSize: 13, color: 'var(--ms-text-soft)' }}>
-          {t.targetSensitivity
-            ? tr('triage.thresholdSens', { threshold: num(t.threshold), sens: pct(t.targetSensitivity) })
-            : tr('triage.threshold', { threshold: num(t.threshold) })}
-        </span>
-      )}
-      {reason && (
-        <span style={{ fontSize: 13, fontWeight: 600 }} data-testid="risk-reason">
-          {reason}
-        </span>
-      )}
-      {noClearFindings && (
-        <span style={{ fontSize: 13, fontWeight: 600 }}>{tr('triage.noClearFindings')}</span>
-      )}
-      {a && (
-        <span style={{ fontSize: 13, color: 'var(--ms-text-soft)' }}>
-          {warnings.length === 0 ? tr('triage.qualityOk') : tr('triage.quality')}
-        </span>
-      )}
       {warnings.length > 0 && (
         <ul style={{ margin: 0, paddingLeft: 18, fontSize: 13, color: 'var(--ms-text-soft)' }}>
           {warnings.map((w) => (
@@ -117,6 +101,43 @@ export function TriageCard({ s }: { s: StudyDetail }) {
             </li>
           ))}
         </ul>
+      )}
+      {t && s.status !== 'unreliable' && (
+        <>
+          <Button
+            variant="subtle"
+            size="compact-sm"
+            style={{ alignSelf: 'flex-start' }}
+            aria-expanded={why}
+            onClick={() => setWhy((v) => !v)}
+            data-testid="triage-why"
+          >
+            {tr('triage.why')}
+          </Button>
+          {why && (
+            <div
+              data-testid="triage-details"
+              style={{
+                display: 'flex',
+                flexDirection: 'column',
+                gap: 4,
+                fontSize: 13,
+                color: 'var(--ms-text-soft)',
+              }}
+            >
+              {reason && <span data-testid="risk-reason">{reason}</span>}
+              <ScoreLabel score={t.score} />
+              <span>
+                {t.targetSensitivity
+                  ? tr('triage.thresholdSens', {
+                      threshold: num(t.threshold),
+                      sens: pct(t.targetSensitivity),
+                    })
+                  : tr('triage.threshold', { threshold: num(t.threshold) })}
+              </span>
+            </div>
+          )}
+        </>
       )}
     </section>
   );

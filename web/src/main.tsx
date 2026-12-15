@@ -12,7 +12,6 @@ import { createRoot } from 'react-dom/client';
 
 import { App } from './App';
 import { AuthProvider } from './auth/AuthProvider';
-import { DemoBanner } from './demo/DemoBanner';
 import { WakeGate } from './demo/WakeGate';
 import { cssVariablesResolver, theme } from './theme';
 
@@ -25,7 +24,6 @@ const queryClient = new QueryClient({
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <MantineProvider theme={theme} defaultColorScheme="dark" cssVariablesResolver={cssVariablesResolver}>
-      <DemoBanner />
       <WakeGate>
         <QueryClientProvider client={queryClient}>
           <AuthProvider>

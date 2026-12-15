@@ -74,7 +74,7 @@ export function riskReasonText(r: RiskReason | null | undefined): string | null 
         t('study:riskReason.strong', { high: pct(r.highProbability), list: names(r.strong, true) }) +
           hiddenNote(r.strong),
       );
-    return t('study:riskReason.high', { parts: parts.join('; ') });
+    return t('study:riskReason.high', { parts: parts.join('. ') });
   }
   if (r.risk === 'mid') {
     const parts: string[] = [];
@@ -104,10 +104,30 @@ export function riskReasonText(r: RiskReason | null | undefined): string | null 
       );
     if (!parts.length) return null;
     return t(r.deferrableScore ? 'study:riskReason.midDeferrable' : 'study:riskReason.mid', {
-      parts: parts.join('; '),
+      parts: parts.join('. '),
     });
   }
   return null;
+}
+
+export function riskReasonShort(r: RiskReason | null | undefined): string | null {
+  if (!r) return null;
+  const pick: [RiskStateRef[] | undefined, string][] =
+    r.risk === 'high'
+      ? [
+          [r.criticalLikely, 'critical'],
+          [r.strong, 'strong'],
+        ]
+      : r.risk === 'mid'
+        ? [
+            [r.criticalPossible, 'criticalPossible'],
+            [r.likelyNonCritical, 'likely'],
+            [r.generalStrong, 'general'],
+            [r.hiddenPossible, 'possible'],
+          ]
+        : [];
+  const hit = pick.find(([ps]) => ps?.length);
+  return hit ? t(`study:riskShort.${hit[1]}`, { list: names(hit[0]!) }) : null;
 }
 
 export function levelNoteText(

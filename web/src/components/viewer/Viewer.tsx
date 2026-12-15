@@ -267,7 +267,7 @@ export function Viewer({ src, alt, maskSrc, maskOpacity = 0, view, onView, capti
               left: 10,
               bottom: 8,
               fontSize: 12,
-              color: '#FFB4A8',
+              color: '#e0a39d',
               background: 'rgba(11, 15, 20, 0.8)',
               padding: '2px 8px',
               borderRadius: 6,

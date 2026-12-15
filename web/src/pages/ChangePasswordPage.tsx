@@ -6,7 +6,6 @@ import { Link, useNavigate } from 'react-router';
 import { errorText } from '../api/client';
 import i18n from '../i18n';
 import { useAuth } from '../auth/AuthProvider';
-import { Disclaimer } from '../components/Disclaimer';
 import { Logo } from '../components/Logo';
 
 export const PASSWORD_MIN = 10;
@@ -128,7 +127,6 @@ export function ChangePasswordPage() {
             </button>
           </div>
         </form>
-        <Disclaimer />
       </div>
     </div>
   );

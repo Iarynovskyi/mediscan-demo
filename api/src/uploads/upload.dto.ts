@@ -55,7 +55,10 @@ export class UploadFormDto {
   @MaxLength(500)
   note?: string;
 
-  @ApiPropertyOptional({ enum: ['auto', 'PA', 'AP'], description: 'Проєкція знімка; auto — визначає модель' })
+  @ApiPropertyOptional({
+    enum: ['auto', 'PA', 'AP'],
+    description: 'Проєкція знімка, auto визначає автоматично',
+  })
   @IsOptional()
   @Transform(empty)
   @IsIn(['auto', 'PA', 'AP'])
@@ -104,6 +107,7 @@ export class PatientLookupDto {
 
 export class PatientOptionDto {
   @ApiProperty() code!: string;
+  @ApiPropertyOptional() name!: string | null;
   @ApiProperty({ description: 'досліджень у системі' }) studies!: number;
   @ApiPropertyOptional() lastStudyAt!: Date | null;
   @ApiPropertyOptional({ enum: ['F', 'M'] }) sex!: string | null;
@@ -125,6 +129,7 @@ export class UploadDto {
   @ApiProperty({ enum: ['desktop', 'mobile'] }) device!: string;
   @ApiProperty() sizeBytes!: number;
   @ApiProperty() patientCode!: string;
+  @ApiPropertyOptional() patientName!: string | null;
   @ApiPropertyOptional() studyId!: string | null;
   @ApiPropertyOptional() numberLabel!: string | null;
   @ApiProperty({ enum: ['uploaded', 'analyzing', 'done', 'unreliable', 'failed', 'reviewed', 'error'] })

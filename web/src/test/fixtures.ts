@@ -137,7 +137,6 @@ export function detail(over: Partial<StudyDetail> = {}): StudyDetail {
       dicom: {},
     },
     summary: 'Ймовірні ознаки: пневмоторакс.',
-    summaryNote: 'Висновок сформовано автоматично.',
     reportEn: {
       text: 'Small left apical pneumothorax.\nNo pneumothorax.',
       sentences: ['Small left apical pneumothorax.', 'No pneumothorax.'],

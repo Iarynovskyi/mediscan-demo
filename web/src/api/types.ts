@@ -50,6 +50,7 @@ export interface StudyListItem {
   number: number;
   numberLabel: string;
   patientCode: string;
+  patientName?: string | null;
   patientSex?: 'F' | 'M' | null;
   patientBirthYear?: number | null;
   note?: string | null;
@@ -171,7 +172,6 @@ export interface StudyDetail extends StudyListItem {
     dicom: Record<string, unknown>;
   } | null;
   summary: string | null;
-  summaryNote?: string | null;
   riskReason?: RiskReason | null;
   demoTruth?: DemoTruth | null;
   newImagesAfterReview?: { count: number; at: string } | null;
@@ -265,6 +265,7 @@ export interface Upload {
   device: 'desktop' | 'mobile';
   sizeBytes: number;
   patientCode: string;
+  patientName?: string | null;
   studyId: string | null;
   numberLabel: string | null;
   stage: UploadStage;
@@ -307,6 +308,7 @@ export interface UploadConfig {
 
 export interface PatientOption {
   code: string;
+  name?: string | null;
   studies: number;
   lastStudyAt: string | null;
   sex: 'F' | 'M' | null;

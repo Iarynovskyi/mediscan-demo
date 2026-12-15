@@ -41,7 +41,14 @@ describe('пошук: нормалізація номера', () => {
 
   it.each(['', 'Іваненко', 'П-', '12a', 'П-П-1', '1234567890', 'X-12'])('«%s», не номер', (text) => {
     expect(parseNumberQuery(text)).toBeNull();
-    expect(searchWhere(text)).toBeNull();
+  });
+
+  it('не номер: пошук за ім’ям пацієнта без урахування регістру', () => {
+    expect(searchWhere('  Іваненко   Петро ')).toEqual({
+      patient: { displayName: { contains: 'Іваненко Петро', mode: 'insensitive' } },
+    });
+    expect(searchWhere('')).toBeNull();
+    expect(searchWhere('І')).toBeNull();
   });
 });
 
