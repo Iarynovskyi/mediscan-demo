@@ -4,6 +4,7 @@ import type { ReactNode } from 'react';
 import { Link, Navigate, useLocation } from 'react-router';
 
 import type { Role } from '../api/types';
+import { isPhone } from '../lib/device';
 import { afterLogout } from './access';
 import { useAuth } from './AuthProvider';
 
@@ -37,11 +38,26 @@ export function RequireAuth({
 
 export function Forbidden() {
   const { t } = useTranslation('auth');
+  const { logout } = useAuth();
+  const phone = isPhone();
   return (
     <div style={{ padding: 28, display: 'flex', flexDirection: 'column', gap: 12 }}>
       <h1 style={{ margin: 0, fontSize: 20 }}>{t('forbidden.title')}</h1>
-      <span style={{ color: 'var(--ms-muted)' }}>{t('forbidden.text')}</span>
-      <Link to="/">{t('common:notFound.toWorklist')}</Link>
+      <span style={{ color: 'var(--ms-muted)' }} data-testid="forbidden-text">
+        {t(phone ? 'forbidden.phone' : 'forbidden.text')}
+      </span>
+      {phone ? (
+        <button
+          type="button"
+          className="ms-linkbtn"
+          style={{ alignSelf: 'flex-start' }}
+          onClick={() => void logout()}
+        >
+          {t('common:actions.signOut')}
+        </button>
+      ) : (
+        <Link to="/">{t('common:notFound.toWorklist')}</Link>
+      )}
     </div>
   );
 }

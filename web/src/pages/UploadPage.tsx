@@ -7,7 +7,6 @@ import { useUploadConfig } from '../api/client';
 import { DraftCard } from '../components/uploads/DraftCard';
 import { PhoneCameraButton } from '../components/uploads/PhoneCamera';
 import { useDrafts } from '../components/uploads/useDrafts';
-import { useDevice } from '../lib/device';
 import { hasErrors } from '../lib/draft';
 
 const ACCEPT = 'image/jpeg,image/png,.jpg,.jpeg,.png';
@@ -22,7 +21,6 @@ export function UploadPage() {
   const { t } = useTranslation('upload');
   const navigate = useNavigate();
   const { data: cfg } = useUploadConfig();
-  const { mobileDevice } = useDevice();
   const q = useDrafts(cfg?.maxUploadMb ?? 10);
   const [over, setOver] = useState(false);
   const [result, setResult] = useState<{ sent: string[]; failed: number; stopped: string | null } | null>(
@@ -221,7 +219,7 @@ export function UploadPage() {
         >
           <h2 style={{ margin: 0, fontSize: 16, fontWeight: 700 }}>{t('phone.title')}</h2>
           <span style={{ color: 'var(--ms-muted)', fontSize: 13 }}>{t('phone.scan')}</span>
-          {!mobileDevice && <PhoneCameraButton />}
+          <PhoneCameraButton />
           <div
             style={{
               borderTop: '1px solid var(--ms-border)',

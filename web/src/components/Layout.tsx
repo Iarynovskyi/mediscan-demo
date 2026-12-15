@@ -5,10 +5,8 @@ import { Link, NavLink } from 'react-router';
 import { useSummary } from '../api/client';
 import type { LiveState } from '../api/events';
 import { useAuth } from '../auth/AuthProvider';
-import { useDevice } from '../lib/device';
 import { Logo } from './Logo';
 import { ModelDownBanner, SidebarFooter } from './SidebarFooter';
-import { ViewSwitch } from './ViewSwitch';
 
 export { initials } from './SidebarFooter';
 
@@ -29,7 +27,6 @@ export function Layout({ live, children }: { live: LiveState; children: ReactNod
   const { t } = useTranslation();
   const { data: summary } = useSummary();
   const { hasRole } = useAuth();
-  const { mobileDevice, mobile } = useDevice();
   const high = summary?.byRisk?.high ?? 0;
   const item = (to: string, label: string, icon: ReactNode) => (
     <NavLink to={to} style={({ isActive }) => navItem(isActive)}>
@@ -38,7 +35,7 @@ export function Layout({ live, children }: { live: LiveState; children: ReactNod
     </NavLink>
   );
   return (
-    <div className={mobile ? 'ms-shell ms-mobile' : 'ms-shell'}>
+    <div className="ms-shell">
       <nav aria-label={t('menu.region')} className="ms-nav">
         <Link to="/" className="ms-nav-brand" aria-label={t('menu.home')} data-testid="nav-home">
           <Logo />
@@ -152,7 +149,6 @@ export function Layout({ live, children }: { live: LiveState; children: ReactNod
       <main className="ms-main">
         <ModelDownBanner />
         {children}
-        {mobileDevice && <ViewSwitch to={mobile ? 'full' : 'mobile'} />}
       </main>
     </div>
   );

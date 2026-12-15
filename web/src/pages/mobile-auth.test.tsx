@@ -61,15 +61,18 @@ describe('«Без патологій · можливо · 60 %»: чому не
 });
 
 describe('вихід з /m і вхід на телефоні', () => {
-  it('після входу: next=/m має перевагу; на мобільному лаборант без next іде на /m', () => {
+  it('після входу: next=/m має перевагу; на телефоні будь-яка роль іде на /m', () => {
     expect(afterLogin('/m', ['technician'])).toBe('/m');
     expect(afterLogin('/m', ['doctor'])).toBe('/m');
     expect(afterLogin('/m', ['admin'])).toBe('/admin');
     expect(homeFor(['technician'], true)).toBe('/m');
     expect(homeFor(['technician'], false)).toBe('/upload');
-    expect(homeFor(['doctor', 'technician'], true)).toBe('/');
+    expect(homeFor(['doctor', 'technician'], true)).toBe('/m');
+    expect(homeFor(['doctor'], false)).toBe('/');
     expect(afterLogin(null, ['technician'], true)).toBe('/m');
-    expect(afterLogin('/upload', ['technician'], true)).toBe('/upload');
+    expect(afterLogin('/upload', ['technician'], true)).toBe('/m');
+    expect(afterLogin('/studies/s1', ['doctor'], true)).toBe('/m');
+    expect(afterLogin('/change-password', ['doctor'], true)).toBe('/change-password');
     expect(afterLogout('/m')).toBe('/login?next=%2Fm');
     expect(afterLogout('/stats')).toBe('/login');
   });

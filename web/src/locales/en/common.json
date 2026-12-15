@@ -71,9 +71,7 @@
     "LL": "lateral",
     "LATERAL": "lateral",
     "frontal_auto": "frontal (auto)",
-    "unknown": "view not determined",
-    "full": "Full version",
-    "mobile": "Mobile version"
+    "unknown": "view not determined"
   },
   "viewLong": {
     "PA": "PA (posteroanterior)",

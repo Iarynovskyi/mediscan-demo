@@ -3,6 +3,8 @@ import { Alert, Button, PasswordInput } from '@mantine/core';
 import { type FormEvent, useState } from 'react';
 import { Link, useNavigate } from 'react-router';
 
+import { isPhone } from '../lib/device';
+
 import { errorText } from '../api/client';
 import i18n from '../i18n';
 import { useAuth } from '../auth/AuthProvider';
@@ -27,6 +29,9 @@ export function ChangePasswordPage() {
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const forced = Boolean(me?.user.mustChangePassword);
+  const phone = isPhone();
+  const home = phone ? '/m' : '/';
+  const homeLabel = t(phone ? 'common:actions.back' : 'common:notFound.toWorklist');
 
   if (me?.user.passwordLocked) {
     return (
@@ -35,7 +40,7 @@ export function ChangePasswordPage() {
         <span data-testid="password-locked" style={{ color: 'var(--ms-muted)' }}>
           {t('password.locked')}
         </span>
-        <Link to="/">{t('common:notFound.toWorklist')}</Link>
+        <Link to={home}>{homeLabel}</Link>
       </div>
     );
   }
@@ -51,7 +56,7 @@ export function ChangePasswordPage() {
     setError(null);
     try {
       await changePassword(form.current, form.next);
-      navigate('/', { replace: true, state: { passwordChanged: true } });
+      navigate(home, { replace: true, state: { passwordChanged: true } });
     } catch (err) {
       setError(errorText(err));
     } finally {
@@ -122,7 +127,7 @@ export function ChangePasswordPage() {
           </Button>
           <span style={{ color: 'var(--ms-faint)', fontSize: 12 }}>{t('password.otherSessions')}</span>
           <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 13 }}>
-            {forced ? <span /> : <Link to="/">← {t('common:notFound.toWorklist')}</Link>}
+            {forced ? <span /> : <Link to={home}>← {homeLabel}</Link>}
             <button
               type="button"
               onClick={() => void logout()}

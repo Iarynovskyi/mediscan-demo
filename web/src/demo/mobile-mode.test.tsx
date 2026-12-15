@@ -3,8 +3,9 @@ import userEvent from '@testing-library/user-event';
 import { Route, Routes } from 'react-router';
 
 import type { Role } from '../api/types';
+import { AppRoutes } from '../App';
 import { Layout } from '../components/Layout';
-import { isMobileDevice, MOBILE_QUERY, mobileMode, mobileUrl, setViewPreference } from '../lib/device';
+import { isPhone, mobileUrl, phoneAllows } from '../lib/device';
 import { LoginPage } from '../pages/LoginPage';
 import { MobilePage } from '../pages/MobilePage';
 import { UploadPage } from '../pages/UploadPage';
@@ -13,72 +14,52 @@ import { mockFetch, renderUi } from '../test/render';
 // @ts-expect-error js-модуль без типів
 import { readDeployConfig, vercelConfig } from '../../scripts/vercel-config.mjs';
 
-function device({ coarse, width }: { coarse: boolean; width: number }) {
-  vi.spyOn(window, 'matchMedia').mockImplementation(
-    (q: string) =>
-      ({
-        matches: q === MOBILE_QUERY && coarse && width <= 768,
-        media: q,
-        addEventListener: () => {},
-        removeEventListener: () => {},
-        addListener: () => {},
-        removeListener: () => {},
-        onchange: null,
-        dispatchEvent: () => false,
-      }) as MediaQueryList,
-  );
+function screenSize(width: number, height: number) {
+  vi.spyOn(window, 'screen', 'get').mockReturnValue({ width, height } as Screen);
 }
 
-const PHONE = { coarse: true, width: 390 };
-const NARROW_DESKTOP = { coarse: false, width: 600 };
-const TABLET = { coarse: true, width: 1024 };
+const PHONE: [number, number] = [390, 844];
+const PHONE_LANDSCAPE: [number, number] = [844, 390];
+const TABLET: [number, number] = [820, 1180];
+const LAPTOP: [number, number] = [1366, 768];
 
-beforeEach(() => localStorage.removeItem('ms-view'));
 afterEach(() => {
   vi.restoreAllMocks();
   vi.unstubAllGlobals();
 });
 
+const UPLOADS = { '/api/uploads/config': {}, '/api/uploads': [] };
+
 function login(roles: Role[]) {
-  mockFetch({ '/api/uploads/config': {}, '/api/uploads': [] }, { me: me({ roles }) });
+  mockFetch(UPLOADS, { me: me({ roles }) });
   renderUi(
     <Routes>
       <Route path="/login" element={<LoginPage />} />
       <Route path="/m" element={<div>Телефонна сторінка</div>} />
       <Route path="/upload" element={<div>Десктопне завантаження</div>} />
+      <Route path="/admin" element={<div>Адмінка</div>} />
       <Route path="/" element={<div>Робочий список</div>} />
     </Routes>,
     { route: '/login', me: me({ roles }) },
   );
 }
 
-describe('визначення мобільного пристрою', () => {
-  it('сенсорний екран ≤ 768 px: так; вузьке вікно з мишею і планшет 1024 px: ні', () => {
-    device(PHONE);
-    expect(isMobileDevice()).toBe(true);
-    device(NARROW_DESKTOP);
-    expect(isMobileDevice()).toBe(false);
-    device(TABLET);
-    expect(isMobileDevice()).toBe(false);
-    expect(MOBILE_QUERY).toBe('(pointer: coarse) and (max-width: 768px)');
+describe('телефон визначається за розміром екрана', () => {
+  it('коротша сторона екрана < 768 px: телефон, у будь-якій орієнтації; планшет і ноутбук: ні', () => {
+    screenSize(...PHONE);
+    expect(isPhone()).toBe(true);
+    screenSize(...PHONE_LANDSCAPE);
+    expect(isPhone()).toBe(true);
+    screenSize(...TABLET);
+    expect(isPhone()).toBe(false);
+    screenSize(...LAPTOP);
+    expect(isPhone()).toBe(false);
   });
 
-  it('вибір «Повна версія» вимикає мобільний режим; localStorage недоступний: без помилок', () => {
-    device(PHONE);
-    expect(mobileMode()).toBe(true);
-    setViewPreference('full');
-    expect(localStorage.getItem('ms-view')).toBe('full');
-    expect(mobileMode()).toBe(false);
-    vi.spyOn(Storage.prototype, 'getItem').mockImplementation(() => {
-      throw new Error('SecurityError');
-    });
-    vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
-      throw new Error('QuotaExceededError');
-    });
-    expect(() => setViewPreference('mobile')).not.toThrow();
-    expect(mobileMode()).toBe(true);
-    setViewPreference('full');
-    expect(mobileMode()).toBe(false);
+  it('на телефоні дозволені лише вхід, зміна пароля і /m', () => {
+    for (const p of ['/login', '/change-password', '/m', '/m/']) expect(phoneAllows(p)).toBe(true);
+    for (const p of ['/', '/upload', '/uploads/1', '/studies/s1', '/stats', '/admin', '/mx'])
+      expect(phoneAllows(p)).toBe(false);
   });
 
   it('адреса телефонної сторінки: з origin фронту', () => {
@@ -87,37 +68,24 @@ describe('визначення мобільного пристрою', () => {
   });
 });
 
-describe('редірект після входу за роллю', () => {
-  it('телефон: лаборант -> /m', async () => {
-    device(PHONE);
-    login(['technician']);
+describe('редірект після входу', () => {
+  it.each([[['technician']], [['doctor']], [['admin']]] as [Role[]][])('телефон: %s -> /m', async (roles) => {
+    screenSize(...PHONE);
+    login(roles);
     expect(await screen.findByText('Телефонна сторінка')).toBeInTheDocument();
   });
 
-  it('телефон: лікар -> робочий список', async () => {
-    device(PHONE);
-    login(['doctor']);
-    expect(await screen.findByText('Робочий список')).toBeInTheDocument();
-  });
-
-  it('звужене вікно на десктопі: лаборант лишається на /upload', async () => {
-    device(NARROW_DESKTOP);
-    login(['technician']);
-    expect(await screen.findByText('Десктопне завантаження')).toBeInTheDocument();
-  });
-
-  it('телефон, раніше обрано «Повна версія»: лаборант -> /upload', async () => {
-    device(PHONE);
-    setViewPreference('full');
+  it('звужене вікно на ноутбуці: як на десктопі', async () => {
+    screenSize(...LAPTOP);
     login(['technician']);
     expect(await screen.findByText('Десктопне завантаження')).toBeInTheDocument();
   });
 
   it.each([
     [PHONE, true],
-    [NARROW_DESKTOP, false],
-  ])('підказка на сторінці входу (%o): %s', async (d, shown) => {
-    device(d);
+    [LAPTOP, false],
+  ])('підказка на сторінці входу (%o): %s', async (size, shown) => {
+    screenSize(...size);
     mockFetch({}, { me: null });
     renderUi(
       <Routes>
@@ -128,7 +96,7 @@ describe('редірект після входу за роллю', () => {
     await screen.findByTestId('demo-accounts');
     if (shown) {
       expect(screen.getByTestId('mobile-login-hint')).toHaveTextContent(
-        'Після входу як лаборант (lab) одразу відкриється камера.',
+        'З телефона можна лише сфотографувати знімок і змінити пароль.',
       );
     } else {
       expect(screen.queryByTestId('mobile-login-hint')).not.toBeInTheDocument();
@@ -136,49 +104,85 @@ describe('редірект після входу за роллю', () => {
   });
 });
 
-describe('«Повна версія» / «Мобільна версія»', () => {
-  it('/m: унизу «Повна версія» -> вибір запам’ятовується, лаборант іде на /upload', async () => {
-    device(PHONE);
+describe('телефон: будь-яка інша адреса веде на /m', () => {
+  it.each(['/', '/studies/s1', '/upload', '/stats', '/admin'])('%s -> /m', async (route) => {
+    screenSize(...PHONE);
+    mockFetch({ ...UPLOADS, '/api/studies/summary': summary }, { me: me({ roles: ['doctor'] }) });
+    renderUi(<AppRoutes />, { route, me: me({ roles: ['doctor'] }) });
+    expect(await screen.findByTestId('mobile-page')).toBeInTheDocument();
+    expect(document.querySelector('.ms-shell')).toBeNull();
+  });
+
+  it('без входу: на сторінку входу з поверненням на /m', async () => {
+    screenSize(...PHONE);
+    mockFetch({}, { me: null });
+    renderUi(<AppRoutes />, { route: '/studies/s1', me: null });
+    expect(await screen.findByTestId('mobile-login-hint')).toBeInTheDocument();
+  });
+
+  it('адміністратор на телефоні: пояснення і вихід, без посилання на робочий список', async () => {
+    screenSize(...PHONE);
+    mockFetch(UPLOADS, { me: me({ roles: ['admin'] }) });
+    renderUi(<AppRoutes />, { route: '/admin', me: me({ roles: ['admin'] }) });
+    expect(await screen.findByTestId('forbidden-text')).toHaveTextContent(
+      'З телефона доступне лише фотографування',
+    );
+    expect(screen.getByRole('button', { name: 'Вийти' })).toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: /робочий список/i })).toBeNull();
+  });
+
+  it('ноутбук: маршрути як раніше', async () => {
+    screenSize(...LAPTOP);
+    mockFetch({ ...UPLOADS, '/api/studies/summary': summary }, { me: me({ roles: ['technician'] }) });
+    renderUi(<AppRoutes />, { route: '/upload', me: me({ roles: ['technician'] }) });
+    await act(async () => {});
+    expect(screen.queryByTestId('mobile-page')).toBeNull();
+  });
+});
+
+describe('/m: зміна пароля', () => {
+  it('посилання на зміну пароля, а при DEMO_LOCK_PASSWORDS: «недоступно в демо»', async () => {
+    screenSize(...PHONE);
     const tech = me({ roles: ['technician'] });
-    mockFetch({ '/api/uploads/config': {}, '/api/uploads': [] }, { me: tech });
+    mockFetch(UPLOADS, { me: tech });
     renderUi(
       <Routes>
         <Route path="/m" element={<MobilePage />} />
-        <Route path="/upload" element={<div>Десктопне завантаження</div>} />
+        <Route path="/change-password" element={<div>Форма пароля</div>} />
       </Routes>,
       { route: '/m', me: tech },
     );
-    await userEvent.click(await screen.findByRole('button', { name: 'Повна версія' }));
-    expect(await screen.findByText('Десктопне завантаження')).toBeInTheDocument();
-    expect(localStorage.getItem('ms-view')).toBe('full');
+    await userEvent.click(await screen.findByRole('link', { name: 'Змінити пароль' }));
+    expect(await screen.findByText('Форма пароля')).toBeInTheDocument();
   });
 
-  it('/m відкривається і з десктопа', async () => {
-    device(NARROW_DESKTOP);
-    const tech = me({ roles: ['technician'] });
-    mockFetch({ '/api/uploads/config': {}, '/api/uploads': [] }, { me: tech });
+  it('заблоковано: без посилання', async () => {
+    screenSize(...PHONE);
+    const tech = me({ roles: ['technician'], passwordLocked: true });
+    mockFetch(UPLOADS, { me: tech });
     renderUi(<MobilePage />, { route: '/m', me: tech });
-    expect(await screen.findByTestId('view-full')).toBeInTheDocument();
+    expect(await screen.findByTestId('mobile-password')).toHaveTextContent(
+      'Змінити пароль: недоступно в демо',
+    );
+    expect(screen.queryByRole('link', { name: 'Змінити пароль' })).toBeNull();
   });
+});
 
-  it('лікар на телефоні: компактний список; «Повна версія» вмикає звичайний, «Мобільна версія» повертає', async () => {
-    device(PHONE);
+describe('бічна панель', () => {
+  it('без перемикача версій', async () => {
+    screenSize(...LAPTOP);
     mockFetch({ '/api/studies/summary': summary });
-    const { container } = renderUi(
+    renderUi(
       <Layout live="live">
         <div>сторінка</div>
       </Layout>,
     );
-    const shell = container.querySelector('.ms-shell')!;
-    expect(shell).toHaveClass('ms-mobile');
-    await userEvent.click(screen.getByRole('button', { name: 'Повна версія' }));
-    expect(shell).not.toHaveClass('ms-mobile');
-    await userEvent.click(screen.getByRole('button', { name: 'Мобільна версія' }));
-    expect(shell).toHaveClass('ms-mobile');
+    await act(async () => {});
+    expect(screen.queryByRole('button', { name: 'Повна версія' })).toBeNull();
   });
 
   it('логотип у бічній панелі веде на робочий список', async () => {
-    device(NARROW_DESKTOP);
+    screenSize(...LAPTOP);
     mockFetch({ '/api/studies/summary': summary });
     renderUi(
       <Routes>
@@ -200,28 +204,15 @@ describe('«Повна версія» / «Мобільна версія»', () =
     await userEvent.click(home);
     expect(await screen.findByText('робочий список')).toBeInTheDocument();
   });
-
-  it('десктоп: перемикача немає', async () => {
-    device(NARROW_DESKTOP);
-    mockFetch({ '/api/studies/summary': summary });
-    const { container } = renderUi(
-      <Layout live="live">
-        <div>сторінка</div>
-      </Layout>,
-    );
-    await act(async () => {});
-    expect(container.querySelector('.ms-shell')).not.toHaveClass('ms-mobile');
-    expect(screen.queryByTestId('view-full')).not.toBeInTheDocument();
-  });
 });
 
-describe('десктопне завантаження: «Сфотографувати телефоном»', () => {
-  it('на телефоні кнопки немає', async () => {
-    device(PHONE);
-    mockFetch({ '/api/uploads/config': {}, '/api/uploads': [] }, { me: me({ roles: ['technician'] }) });
+describe('десктопне завантаження', () => {
+  it('кнопка «Сфотографувати телефоном» є', async () => {
+    screenSize(...LAPTOP);
+    mockFetch(UPLOADS, { me: me({ roles: ['technician'] }) });
     renderUi(<UploadPage />, { me: me({ roles: ['technician'] }) });
     await screen.findByText('Як сфотографувати екран');
-    expect(screen.queryByTestId('phone-camera-button')).not.toBeInTheDocument();
+    expect(screen.getByTestId('phone-camera-button')).toBeInTheDocument();
   });
 });
 

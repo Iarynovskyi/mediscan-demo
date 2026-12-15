@@ -1,4 +1,5 @@
 import type { Role } from '../api/types';
+import { phoneAllows } from '../lib/device';
 
 export const PAGE_ROLES = {
   study: ['doctor'],
@@ -22,9 +23,10 @@ export function canOpen(path: string, roles: readonly Role[]): boolean {
   return !rule || rule[1].some((r) => roles.includes(r));
 }
 
-export function homeFor(roles: readonly Role[], mobile = false): string {
+export function homeFor(roles: readonly Role[], phone = false): string {
+  if (phone) return '/m';
   if (roles.includes('doctor')) return '/';
-  if (roles.includes('technician')) return mobile ? '/m' : '/upload';
+  if (roles.includes('technician')) return '/upload';
   if (roles.includes('admin')) return '/admin';
   return '/';
 }
@@ -35,9 +37,10 @@ export function safeNext(next: string | null): string | null {
   return next;
 }
 
-export function afterLogin(next: string | null, roles: readonly Role[], mobile = false): string {
+export function afterLogin(next: string | null, roles: readonly Role[], phone = false): string {
   const n = safeNext(next);
-  return n && canOpen(n, roles) ? n : homeFor(roles, mobile);
+  if (phone) return n && phoneAllows(n) && canOpen(n, roles) ? n : '/m';
+  return n && canOpen(n, roles) ? n : homeFor(roles);
 }
 
 export function afterLogout(path: string): string {

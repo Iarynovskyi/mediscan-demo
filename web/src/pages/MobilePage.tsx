@@ -1,4 +1,5 @@
 import { useTranslation } from 'react-i18next';
+import { Link } from 'react-router';
 import { Alert, Button, SegmentedControl } from '@mantine/core';
 import { useQueryClient } from '@tanstack/react-query';
 import { useEffect, useRef, useState } from 'react';
@@ -7,7 +8,6 @@ import { codedErrorText, errorText, uploadFiles, useUploadConfig, useUploads } f
 import { useAuth } from '../auth/AuthProvider';
 import { LanguageSwitch } from '../components/LanguageSwitch';
 import { Logo } from '../components/Logo';
-import { ViewSwitch } from '../components/ViewSwitch';
 import { PatientField } from '../components/uploads/PatientField';
 import { CheckXrayNote, UploadReason, UploadStatus } from '../components/uploads/UploadStatus';
 import { draftFields, hasErrors, localDate, validateDraft, type View } from '../lib/draft';
@@ -255,6 +255,15 @@ export function MobilePage() {
             {t('common:actions.signOut')}
           </Button>
         </div>
+        <div style={{ flexBasis: '100%', fontSize: 13 }} data-testid="mobile-password">
+          {me?.user.passwordLocked ? (
+            <span style={{ color: 'var(--ms-muted)' }}>
+              {t('common:menu.changePassword')}: {t('common:menu.passwordLocked')}
+            </span>
+          ) : (
+            <Link to="/change-password">{t('common:menu.changePassword')}</Link>
+          )}
+        </div>
       </header>
 
       {photo ? (
@@ -416,7 +425,6 @@ export function MobilePage() {
           </div>
         ))}
       </section>
-      <ViewSwitch to="full" />
     </div>
   );
 }

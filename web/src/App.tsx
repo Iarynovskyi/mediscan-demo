@@ -1,7 +1,7 @@
 import { useTranslation } from 'react-i18next';
 import { Skeleton } from '@mantine/core';
 import { lazy, type ReactNode, Suspense } from 'react';
-import { BrowserRouter, Route, Routes } from 'react-router';
+import { BrowserRouter, Navigate, Route, Routes, useLocation } from 'react-router';
 
 import { useLiveEvents } from './api/events';
 import { PAGE_ROLES } from './auth/access';
@@ -10,6 +10,7 @@ import { SessionWatcher } from './auth/SessionWatcher';
 import { CriticalAlerts } from './components/CriticalAlerts';
 import { Layout } from './components/Layout';
 import { ChangePasswordPage } from './pages/ChangePasswordPage';
+import { isPhone, phoneAllows } from './lib/device';
 import { LoginPage } from './pages/LoginPage';
 import { SentPage } from './pages/SentPage';
 import { UploadPage } from './pages/UploadPage';
@@ -148,6 +149,8 @@ function SignedIn() {
 }
 
 export function AppRoutes() {
+  const { pathname } = useLocation();
+  if (isPhone() && !phoneAllows(pathname)) return <Navigate to="/m" replace />;
   return (
     <Routes>
       <Route path="/login" element={<LoginPage />} />
