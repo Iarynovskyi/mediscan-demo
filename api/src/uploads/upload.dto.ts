@@ -1,20 +1,59 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { Transform } from 'class-transformer';
-import { IsIn, IsInt, IsOptional, IsString, Matches, Max, MaxLength, Min } from 'class-validator';
+import { IsIn, IsInt, IsOptional, IsString, Matches, Max, MaxLength, Min, MinLength } from 'class-validator';
 
 import type { InputWarning } from '../common/types';
 
 const empty = ({ value }: { value: unknown }) => (value === '' ? undefined : value);
 
 export class UploadFormDto {
-  @ApiPropertyOptional({
-    description: 'Номер пацієнта в системі (П-0042) для повторного знімка; порожньо: новий',
-  })
+  @ApiPropertyOptional({ description: 'Номер пацієнта в системі (П-0042)' })
   @IsOptional()
   @Transform(empty)
   @IsString()
   @MaxLength(20)
   patientCode?: string;
+
+  @ApiPropertyOptional({
+    description:
+      'ПІБ або інший ідентифікатор пацієнта. Не зберігається: лише HMAC (PATIENT_ID_SECRET), щоб наступного разу ' +
+      'знайти того самого пацієнта. Потрібне patientCode або patientName',
+  })
+  @IsOptional()
+  @Transform(empty)
+  @IsString()
+  @MinLength(2)
+  @MaxLength(120)
+  patientName?: string;
+
+  @ApiPropertyOptional({ enum: ['F', 'M'] })
+  @IsOptional()
+  @Transform(empty)
+  @IsIn(['F', 'M'])
+  sex?: 'F' | 'M';
+
+  @ApiPropertyOptional({ example: 1961 })
+  @IsOptional()
+  @Transform(({ value }: { value: unknown }) =>
+    value === '' || value === undefined ? undefined : Number(value),
+  )
+  @IsInt()
+  @Min(1900)
+  @Max(2100)
+  birthYear?: number;
+
+  @ApiPropertyOptional({ example: '2026-12-16', description: 'дата знімка (YYYY-MM-DD), не в майбутньому' })
+  @IsOptional()
+  @Transform(empty)
+  @Matches(/^\d{4}-\d{2}-\d{2}$/, { message: 'UPLOAD_BAD_STUDY_DATE: YYYY-MM-DD' })
+  studyDate?: string;
+
+  @ApiPropertyOptional({ description: 'примітка до дослідження, до 500 символів' })
+  @IsOptional()
+  @Transform(empty)
+  @IsString()
+  @MaxLength(500)
+  note?: string;
 
   @ApiPropertyOptional({ enum: ['auto', 'PA', 'AP'], description: 'Проєкція знімка; auto — визначає модель' })
   @IsOptional()
@@ -45,17 +84,31 @@ export class UploadsQueryDto {
 }
 
 export class PatientsQueryDto {
-  @ApiProperty({ description: 'Початок номера: «П-01», «0187», «187»' })
+  @ApiPropertyOptional({ description: 'Початок номера: «П-01», «0187», «187»' })
+  @IsOptional()
   @IsString()
   @MaxLength(20)
   @Matches(/^[\sПпPp№-]*\d*$/, { message: 'UPLOAD_BAD_PATIENT_CODE: patient number is P- and digits' })
-  search!: string;
+  search?: string;
+}
+
+export class PatientLookupDto {
+  @ApiProperty({
+    description: 'ПІБ: точний збіг через HMAC; у тілі запиту, щоб не потрапляло в URL і журнали',
+  })
+  @IsString()
+  @MinLength(2)
+  @MaxLength(120)
+  name!: string;
 }
 
 export class PatientOptionDto {
   @ApiProperty() code!: string;
   @ApiProperty({ description: 'досліджень у системі' }) studies!: number;
   @ApiPropertyOptional() lastStudyAt!: Date | null;
+  @ApiPropertyOptional({ enum: ['F', 'M'] }) sex!: string | null;
+  @ApiPropertyOptional() birthYear!: number | null;
+  @ApiProperty({ enum: ['code', 'name'] }) matchedBy!: 'code' | 'name';
 }
 
 export class UploadWarningDto {

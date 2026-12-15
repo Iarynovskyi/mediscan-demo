@@ -125,6 +125,17 @@ function Header({ s }: { s: StudyDetail }) {
         </h1>
         <span style={{ color: 'var(--ms-muted)', fontSize: 12 }} data-testid="study-meta">
           {sourceLabel(s.source)}
+          {(s.patientSex || s.patientBirthYear) && (
+            <span data-testid="patient-demographics">
+              {' · '}
+              {[
+                s.patientSex ? t(`header.sex.${s.patientSex}`) : null,
+                s.patientBirthYear ? t('header.born', { year: s.patientBirthYear }) : null,
+              ]
+                .filter(Boolean)
+                .join(', ')}
+            </span>
+          )}
           {' · '}
           {prev
             ? t('header.previous', {
@@ -144,6 +155,14 @@ function Header({ s }: { s: StudyDetail }) {
             </>
           )}
         </span>
+        {s.note && (
+          <span
+            data-testid="study-note"
+            style={{ color: 'var(--ms-text-soft)', fontSize: 12, overflowWrap: 'anywhere' }}
+          >
+            {t('header.note', { note: s.note })}
+          </span>
+        )}
       </div>
     </header>
   );

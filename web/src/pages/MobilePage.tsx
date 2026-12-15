@@ -1,18 +1,22 @@
 import { useTranslation } from 'react-i18next';
-import { Alert, Button } from '@mantine/core';
+import { Alert, Button, SegmentedControl } from '@mantine/core';
+import { useQueryClient } from '@tanstack/react-query';
 import { useEffect, useRef, useState } from 'react';
 
-import { useUploadConfig, useUploads } from '../api/client';
+import { codedErrorText, errorText, uploadFiles, useUploadConfig, useUploads } from '../api/client';
 import { useAuth } from '../auth/AuthProvider';
 import { LanguageSwitch } from '../components/LanguageSwitch';
 import { Logo } from '../components/Logo';
+import { ViewSwitch } from '../components/ViewSwitch';
 import { PatientField } from '../components/uploads/PatientField';
 import { CheckXrayNote, UploadReason, UploadStatus } from '../components/uploads/UploadStatus';
-import { useUploader } from '../components/uploads/useUploader';
+import { draftFields, hasErrors, localDate, validateDraft, type View } from '../lib/draft';
 import { patientLabel, timeLabel } from '../lib/format';
 import {
+  type Bitmap,
   type CropRect,
   FULL,
+  loadPhoto,
   rectFrom,
   rememberIds,
   render,
@@ -21,35 +25,22 @@ import {
   toJpeg,
 } from '../lib/photo';
 
-type Bitmap = CanvasImageSource & { width: number; height: number; close?: () => void };
-
-async function loadPhoto(file: File): Promise<Bitmap> {
-  if ('createImageBitmap' in window) {
-    try {
-      return await createImageBitmap(file, { imageOrientation: 'from-image' });
-    } catch {}
-  }
-  const url = URL.createObjectURL(file);
-  try {
-    const img = new Image();
-    img.src = url;
-    await img.decode();
-    return img;
-  } finally {
-    URL.revokeObjectURL(url);
-  }
-}
-
 function Editor({
   photo,
   busy,
+  valid,
   onSend,
+  onRetake,
   onCancel,
+  children,
 }: {
   photo: Bitmap;
   busy: boolean;
+  valid: () => boolean;
   onSend: (blob: Blob) => void;
+  onRetake: () => void;
   onCancel: () => void;
+  children: React.ReactNode;
 }) {
   const { t } = useTranslation('mobile');
   const [rotation, setRotation] = useState(0);
@@ -74,7 +65,9 @@ function Editor({
     return { x: (e.clientX - r.left) / r.width, y: (e.clientY - r.top) / r.height };
   };
   const shown = draft ?? crop;
-  const send = async () => onSend(await toJpeg(render(photo, rotation, crop)));
+  const send = async () => {
+    if (valid()) onSend(await toJpeg(render(photo, rotation, crop)));
+  };
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }} data-testid="photo-editor">
@@ -160,36 +153,42 @@ function Editor({
           </Button>
         )}
       </div>
-      <Button size="xl" loading={busy} onClick={() => void send()}>
+      {children}
+      <Button size="xl" loading={busy} onClick={() => void send()} data-testid="mobile-send">
         {t('send')}
       </Button>
-      <Button variant="subtle" onClick={onCancel} disabled={busy}>
-        {t('common:actions.cancel')}
-      </Button>
+      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
+        <Button variant="default" size="md" onClick={onRetake} disabled={busy} data-testid="mobile-retake">
+          {t('retake')}
+        </Button>
+        <Button variant="subtle" size="md" onClick={onCancel} disabled={busy}>
+          {t('common:actions.cancel')}
+        </Button>
+      </div>
     </div>
   );
 }
 
 export function MobilePage() {
   const { t } = useTranslation('mobile');
+  const qc = useQueryClient();
   const { me, logout } = useAuth();
   const { data: cfg } = useUploadConfig();
   const { data: uploads } = useUploads('mobile');
-  const uploader = useUploader(cfg?.maxUploadMb);
   const [patient, setPatient] = useState('');
+  const [view, setView] = useState<View>('auto');
   const [photo, setPhoto] = useState<Bitmap | null>(null);
+  const [showErrors, setShowErrors] = useState(false);
+  const [sending, setSending] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [sentIds, setSentIds] = useState<string[]>([]);
   const [savedIds] = useState<string[]>(() => storedIds());
   const camera = useRef<HTMLInputElement>(null);
   const gallery = useRef<HTMLInputElement>(null);
 
-  const sentIds = uploader.rows.map((r) => r.uploadId).filter((x): x is string => Boolean(x));
-  const sentKey = sentIds.join(',');
-  useEffect(() => {
-    if (sentKey) rememberIds(sentKey.split(','));
-  }, [sentKey]);
   const ids = [...sentIds, ...savedIds];
-  const lastError = uploader.rows.find((r) => r.state === 'error')?.error ?? null;
+  const meta = { patient, view, sex: '' as const, birthYear: '', studyDate: localDate(), note: '' };
+  const errors = validateDraft(meta, cfg?.maxUploadMb ?? 10);
 
   const pick = async (files: FileList | null) => {
     const f = files?.[0];
@@ -201,7 +200,27 @@ export function MobilePage() {
       setError(t('openError'));
     }
   };
+  const sendPhoto = async (blob: Blob) => {
+    setSending(true);
+    setError(null);
+    try {
+      const res = await uploadFiles([blob], ['phone-photo.jpg'], draftFields(meta, 'mobile'));
+      const it = res.items[0];
+      if (it?.ok && it.upload) {
+        setSentIds((all) => [it.upload!.id, ...all]);
+        rememberIds([it.upload.id]);
+        setPhoto(null);
+        setShowErrors(false);
+        await qc.invalidateQueries({ queryKey: ['uploads'] });
+      } else setError(codedErrorText(it?.error));
+    } catch (e) {
+      setError(errorText(e));
+    } finally {
+      setSending(false);
+    }
+  };
   const mine = (uploads ?? []).filter((u) => ids.includes(u.id));
+  const patientError = showErrors && errors.patient ? t(`upload:draft.err.${errors.patient}`) : null;
 
   return (
     <div
@@ -238,34 +257,47 @@ export function MobilePage() {
       </header>
 
       {photo ? (
-        <>
-          <span style={{ color: 'var(--ms-muted)', fontSize: 13 }}>
-            {t('checkPhoto', { patient: patientLabel(patient.trim()) || t('newPatient') })}
-          </span>
-          <Editor
-            photo={photo}
-            busy={uploader.busy}
-            onCancel={() => setPhoto(null)}
-            onSend={(blob) => {
-              void uploader
-                .submit([{ blob, name: 'phone-photo.jpg' }], {
-                  patientCode: patient.trim() || undefined,
-                  device: 'mobile',
-                  view: 'auto',
-                })
-                .then(() => setPhoto(null));
-            }}
-          />
-        </>
+        <Editor
+          key={String(photo.width) + String(photo.height) + String(sentIds.length)}
+          photo={photo}
+          busy={sending}
+          valid={() => {
+            setShowErrors(true);
+            return !hasErrors(errors);
+          }}
+          onRetake={() => camera.current?.click()}
+          onCancel={() => setPhoto(null)}
+          onSend={(blob) => void sendPhoto(blob)}
+        >
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }} data-testid="mobile-form">
+            <PatientField
+              size="lg"
+              label={t('patient')}
+              placeholder={t('patientPlaceholder')}
+              value={patient}
+              onChange={setPatient}
+              error={patientError}
+            />
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
+              <span style={{ fontSize: 14, fontWeight: 500 }}>{t('upload:draft.view')}</span>
+              <SegmentedControl
+                fullWidth
+                size="md"
+                value={view}
+                onChange={(v) => setView(v as View)}
+                data={[
+                  { value: 'PA', label: 'PA' },
+                  { value: 'AP', label: 'AP' },
+                  { value: 'auto', label: t('upload:draft.viewAuto') },
+                ]}
+                aria-label={t('upload:draft.view')}
+              />
+            </div>
+          </div>
+        </Editor>
       ) : (
         <>
-          <PatientField
-            size="lg"
-            label={t('patient')}
-            placeholder={t('patientPlaceholder')}
-            value={patient}
-            onChange={setPatient}
-          />
+          <span style={{ color: 'var(--ms-muted)', fontSize: 13 }}>{t('steps')}</span>
           <button
             type="button"
             onClick={() => camera.current?.click()}
@@ -304,31 +336,6 @@ export function MobilePage() {
           <Button variant="default" size="lg" h={52} onClick={() => gallery.current?.click()}>
             {t('gallery')}
           </Button>
-          <input
-            ref={camera}
-            type="file"
-            accept="image/*"
-            capture="environment"
-            hidden
-            aria-label={t('cameraAria')}
-            data-testid="camera-input"
-            onChange={(e) => {
-              void pick(e.target.files);
-              e.target.value = '';
-            }}
-          />
-          <input
-            ref={gallery}
-            type="file"
-            accept="image/*"
-            hidden
-            aria-label={t('galleryAria')}
-            data-testid="gallery-input"
-            onChange={(e) => {
-              void pick(e.target.files);
-              e.target.value = '';
-            }}
-          />
           <div
             style={{
               background: 'var(--ms-surface)',
@@ -347,10 +354,35 @@ export function MobilePage() {
           </div>
         </>
       )}
+      <input
+        ref={camera}
+        type="file"
+        accept="image/*"
+        capture="environment"
+        hidden
+        aria-label={t('cameraAria')}
+        data-testid="camera-input"
+        onChange={(e) => {
+          void pick(e.target.files);
+          e.target.value = '';
+        }}
+      />
+      <input
+        ref={gallery}
+        type="file"
+        accept="image/*"
+        hidden
+        aria-label={t('galleryAria')}
+        data-testid="gallery-input"
+        onChange={(e) => {
+          void pick(e.target.files);
+          e.target.value = '';
+        }}
+      />
 
-      {(error || lastError) && (
+      {error && (
         <Alert color="red" variant="light" data-testid="mobile-error">
-          {error ?? lastError}
+          {error}
         </Alert>
       )}
 
@@ -403,6 +435,7 @@ export function MobilePage() {
       <span style={{ color: 'var(--ms-faint)', fontSize: 12, textAlign: 'center' }}>
         {t('doctorOnly')} {t('common:disclaimer')}
       </span>
+      <ViewSwitch to="full" />
     </div>
   );
 }

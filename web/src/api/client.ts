@@ -206,8 +206,23 @@ export function usePatients(search: string) {
 
 export interface UploadFields {
   patientCode?: string;
+  patientName?: string;
+  sex?: 'F' | 'M';
+  birthYear?: string;
+  studyDate?: string;
+  note?: string;
   view?: 'auto' | 'PA' | 'AP';
   device?: 'desktop' | 'mobile';
+}
+
+export function usePatientByName(name: string) {
+  const q = name.replace(/\s+/g, ' ').trim();
+  return useQuery({
+    queryKey: ['patient-by-name', q],
+    queryFn: () => send<PatientOption[]>('POST', '/api/patients/lookup', { name: q }),
+    enabled: q.length >= 2,
+    staleTime: 30_000,
+  });
 }
 
 export function uploadFiles(

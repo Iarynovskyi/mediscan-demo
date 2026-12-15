@@ -12,6 +12,7 @@ import { Disclaimer } from './components/Disclaimer';
 import { Layout } from './components/Layout';
 import { ChangePasswordPage } from './pages/ChangePasswordPage';
 import { LoginPage } from './pages/LoginPage';
+import { SentPage } from './pages/SentPage';
 import { UploadPage } from './pages/UploadPage';
 import { UploadViewPage } from './pages/UploadViewPage';
 import { WorklistPage } from './pages/WorklistPage';
@@ -85,6 +86,16 @@ function SignedIn() {
             <RequireAuth roles={PAGE_ROLES.upload}>
               <Layout live={live}>
                 <UploadPage />
+              </Layout>
+            </RequireAuth>
+          }
+        />
+        <Route
+          path="/uploads"
+          element={
+            <RequireAuth roles={PAGE_ROLES.upload}>
+              <Layout live={live}>
+                <SentPage />
               </Layout>
             </RequireAuth>
           }

@@ -22,17 +22,9 @@ export function canOpen(path: string, roles: readonly Role[]): boolean {
   return !rule || rule[1].some((r) => roles.includes(r));
 }
 
-export const NARROW_QUERY = '(max-width: 767px)';
-
-export function isNarrowScreen(): boolean {
-  return typeof window !== 'undefined' && typeof window.matchMedia === 'function'
-    ? window.matchMedia(NARROW_QUERY).matches
-    : false;
-}
-
-export function homeFor(roles: readonly Role[], narrow = false): string {
+export function homeFor(roles: readonly Role[], mobile = false): string {
   if (roles.includes('doctor')) return '/';
-  if (roles.includes('technician')) return narrow ? '/m' : '/upload';
+  if (roles.includes('technician')) return mobile ? '/m' : '/upload';
   if (roles.includes('admin')) return '/admin';
   return '/';
 }
@@ -43,9 +35,9 @@ export function safeNext(next: string | null): string | null {
   return next;
 }
 
-export function afterLogin(next: string | null, roles: readonly Role[], narrow = false): string {
+export function afterLogin(next: string | null, roles: readonly Role[], mobile = false): string {
   const n = safeNext(next);
-  return n && canOpen(n, roles) ? n : homeFor(roles, narrow);
+  return n && canOpen(n, roles) ? n : homeFor(roles, mobile);
 }
 
 export function afterLogout(path: string): string {

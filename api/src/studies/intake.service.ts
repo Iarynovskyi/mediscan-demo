@@ -21,6 +21,7 @@ export interface NewStudy {
   viewPosition?: string | null;
   studyInstanceUid?: string;
   studyDate?: Date | null;
+  note?: string | null;
   receivedAt?: Date;
 }
 
@@ -47,6 +48,7 @@ export class IntakeService {
         patientId: n.patientId,
         studyInstanceUid: n.studyInstanceUid ?? newUid(),
         studyDate: n.studyDate ?? null,
+        note: n.note ?? null,
         ...(n.receivedAt ? { receivedAt: n.receivedAt } : {}),
         source: n.source,
         viewPosition: n.viewPosition ?? null,

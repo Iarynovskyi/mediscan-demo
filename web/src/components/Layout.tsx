@@ -5,8 +5,10 @@ import { NavLink } from 'react-router';
 import { useSummary } from '../api/client';
 import type { LiveState } from '../api/events';
 import { useAuth } from '../auth/AuthProvider';
+import { useDevice } from '../lib/device';
 import { Logo } from './Logo';
 import { ModelDownBanner, SidebarFooter } from './SidebarFooter';
+import { ViewSwitch } from './ViewSwitch';
 
 export { initials } from './SidebarFooter';
 
@@ -27,6 +29,7 @@ export function Layout({ live, children }: { live: LiveState; children: ReactNod
   const { t } = useTranslation();
   const { data: summary } = useSummary();
   const { hasRole } = useAuth();
+  const { mobileDevice, mobile } = useDevice();
   const high = summary?.byRisk?.high ?? 0;
   const item = (to: string, label: string, icon: ReactNode) => (
     <NavLink to={to} style={({ isActive }) => navItem(isActive)}>
@@ -35,7 +38,7 @@ export function Layout({ live, children }: { live: LiveState; children: ReactNod
     </NavLink>
   );
   return (
-    <div className="ms-shell">
+    <div className={mobile ? 'ms-shell ms-mobile' : 'ms-shell'}>
       <nav aria-label={t('menu.region')} className="ms-nav">
         <div className="ms-nav-brand">
           <Logo />
@@ -93,6 +96,24 @@ export function Layout({ live, children }: { live: LiveState; children: ReactNod
               <span>{t('menu.upload')}</span>
             </NavLink>
           )}
+          {hasRole('doctor', 'technician') &&
+            item(
+              '/uploads',
+              t('menu.sent'),
+              <svg
+                width="18"
+                height="18"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                aria-hidden
+              >
+                <path d="M4 12l5 5L20 6" />
+              </svg>,
+            )}
           {hasRole('doctor', 'admin') &&
             item(
               '/stats',
@@ -151,6 +172,7 @@ export function Layout({ live, children }: { live: LiveState; children: ReactNod
       <main className="ms-main">
         <ModelDownBanner />
         {children}
+        {mobileDevice && <ViewSwitch to={mobile ? 'full' : 'mobile'} />}
       </main>
     </div>
   );

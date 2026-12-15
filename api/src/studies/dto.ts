@@ -99,6 +99,9 @@ export class StudyListItemDto {
   @ApiProperty() number!: number;
   @ApiProperty({ example: '№0042' }) numberLabel!: string;
   @ApiProperty({ example: 'П-0017' }) patientCode!: string;
+  @ApiPropertyOptional({ enum: ['F', 'M'] }) patientSex!: string | null;
+  @ApiPropertyOptional() patientBirthYear!: number | null;
+  @ApiPropertyOptional({ description: 'примітка з форми завантаження' }) note!: string | null;
   @ApiProperty() receivedAt!: Date;
   @ApiPropertyOptional() studyDate!: Date | null;
   @ApiProperty({ enum: ['dicom', 'manual'] }) source!: string;

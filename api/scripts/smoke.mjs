@@ -70,13 +70,18 @@ log(
 
 const bad = new FormData();
 bad.append('files', new Blob([Buffer.from('GIF89a not an image')]), 'x.gif');
+bad.append('patientName', 'Smoke Test');
 const badRes = await lab.req('POST', '/api/uploads', bad);
 log(`GIF відхилено: ${badRes.items[0].ok === false} (${badRes.items[0].error?.code})`);
 
+const today = new Date().toISOString().slice(0, 10);
 const form = new FormData();
 const img = await readFile(imagePath);
 form.append('files', new Blob([img], { type: 'image/png' }), imagePath.split('/').pop());
 form.append('view', 'PA');
+form.append('patientName', 'Smoke Test');
+form.append('studyDate', today);
+form.append('note', 'smoke');
 const up = await lab.req('POST', '/api/uploads', form);
 const item = up.items[0];
 if (!item.ok) throw new Error(`завантаження: ${JSON.stringify(item.error)}`);
@@ -151,7 +156,6 @@ log(`PDF звіту: ${pdf.status} ${pdfBuf.subarray(0, 5).toString()} ${pdfBuf.
 
 const audit = await admin.req('GET', '/api/audit?pageSize=8');
 log(`журнал: ${audit.items.map((a) => a.action).join(', ')}`);
-const today = new Date().toISOString().slice(0, 10);
 const stats = await doctor.req('GET', `/api/stats?from=${today}&to=${today}`);
 log(`статистика: ${JSON.stringify(stats.studies)}`);
 
@@ -160,6 +164,7 @@ if (process.env.SMOKE_BURST) {
   const files = (await import('node:fs')).readdirSync('seed/images').slice(0, 5);
   for (const f of files)
     burst.append('files', new Blob([await readFile(`seed/images/${f}`)], { type: 'image/png' }), f);
+  burst.append('patientName', 'Smoke Test');
   const r = await lab.req('POST', '/api/uploads', burst);
   const ids = new Set(r.items.filter((i) => i.ok).map((i) => i.upload.studyId));
   log(`пакет: прийнято ${ids.size} з ${files.length}`);

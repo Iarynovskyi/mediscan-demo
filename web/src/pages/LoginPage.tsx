@@ -4,7 +4,8 @@ import { type FormEvent, useState } from 'react';
 import { Navigate, useSearchParams } from 'react-router';
 
 import { errorText } from '../api/client';
-import { afterLogin, isNarrowScreen } from '../auth/access';
+import { afterLogin } from '../auth/access';
+import { mobileMode, useDevice } from '../lib/device';
 import { useAuth } from '../auth/AuthProvider';
 import { LanguageSwitch } from '../components/LanguageSwitch';
 import { Logo } from '../components/Logo';
@@ -22,10 +23,11 @@ export function LoginPage() {
   const [form, setForm] = useState({ login: '', password: '' });
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const { mobileDevice } = useDevice();
   if (me) {
     const to = me.user.mustChangePassword
       ? '/change-password'
-      : afterLogin(params.get('next'), me.user.roles, isNarrowScreen());
+      : afterLogin(params.get('next'), me.user.roles, mobileMode());
     return <Navigate to={to} replace />;
   }
 
@@ -77,6 +79,11 @@ export function LoginPage() {
           style={{ borderRadius: 14, padding: 28, display: 'flex', flexDirection: 'column', gap: 16 }}
         >
           <h1 style={{ margin: 0, fontSize: 20, fontWeight: 700 }}>{t('title')}</h1>
+          {mobileDevice && (
+            <span data-testid="mobile-login-hint" style={{ color: 'var(--ms-text-soft)', fontSize: 13 }}>
+              {t('mobileHint')}
+            </span>
+          )}
           {reason === 'expired' && !error && (
             <Alert color="yellow" variant="light" title={t('expiredTitle')}>
               {t('expiredText')}

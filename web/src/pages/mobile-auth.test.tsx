@@ -8,7 +8,6 @@ import { RequireAuth } from '../auth/RequireAuth';
 import { detail, item, me, predictions, summary } from '../test/fixtures';
 import { mockFetch, renderUi } from '../test/render';
 import { AboutPage } from './AboutPage';
-import { LoginPage } from './LoginPage';
 import { MobilePage } from './MobilePage';
 import { StudyPage } from './StudyPage';
 import { WorklistPage } from './WorklistPage';
@@ -95,7 +94,7 @@ describe('«Про систему»: правило ризику з api', () => 
 });
 
 describe('вихід з /m і вхід на телефоні', () => {
-  it('після входу: next=/m має перевагу; на вузькому екрані лаборант без next іде на /m', () => {
+  it('після входу: next=/m має перевагу; на мобільному лаборант без next іде на /m', () => {
     expect(afterLogin('/m', ['technician'])).toBe('/m');
     expect(afterLogin('/m', ['doctor'])).toBe('/m');
     expect(afterLogin('/m', ['admin'])).toBe('/admin');
@@ -133,33 +132,6 @@ describe('вихід з /m і вхід на телефоні', () => {
     );
     await userEvent.click(await screen.findByRole('button', { name: 'Вийти' }));
     expect(await screen.findByText('Вхід?next=%2Fm')).toBeInTheDocument();
-  });
-
-  it('вхід на вузькому екрані: лаборант без next іде на /m', async () => {
-    vi.spyOn(window, 'matchMedia').mockImplementation(
-      (q: string) =>
-        ({
-          matches: q === '(max-width: 767px)',
-          media: q,
-          addEventListener: () => {},
-          removeEventListener: () => {},
-          addListener: () => {},
-          removeListener: () => {},
-          onchange: null,
-          dispatchEvent: () => false,
-        }) as MediaQueryList,
-    );
-    mockFetch({}, { me: me({ roles: ['technician'] }) });
-    renderUi(
-      <Routes>
-        <Route path="/login" element={<LoginPage />} />
-        <Route path="/m" element={<div>Телефонна сторінка</div>} />
-        <Route path="/upload" element={<div>Десктопне завантаження</div>} />
-      </Routes>,
-      { route: '/login', me: me({ roles: ['technician'] }) },
-    );
-    expect(await screen.findByText('Телефонна сторінка')).toBeInTheDocument();
-    vi.restoreAllMocks();
   });
 });
 

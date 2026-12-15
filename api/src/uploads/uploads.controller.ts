@@ -6,6 +6,7 @@ import {
   Controller,
   type ExceptionFilter,
   Get,
+  HttpCode,
   HttpException,
   Inject,
   Injectable,
@@ -29,6 +30,7 @@ import { Roles } from '../auth/roles';
 import type { Session } from '../auth/session.store';
 import { APP_CONFIG, type AppConfig } from '../config/config';
 import {
+  PatientLookupDto,
   PatientOptionDto,
   PatientsQueryDto,
   UploadConfigDto,
@@ -87,10 +89,22 @@ export class UploadsController {
   }
 
   @Get('patients')
-  @ApiOperation({ summary: 'Автодоповнення номера пацієнта (П-…): лише внутрішні номери, до 10' })
+  @ApiOperation({
+    summary: 'Автодоповнення номера пацієнта (П-…): лише внутрішні номери, до 10',
+  })
   @ApiOkResponse({ type: [PatientOptionDto] })
   patients(@Query() q: PatientsQueryDto): Promise<PatientOptionDto[]> {
-    return this.uploads.patients(q.search);
+    return this.uploads.patients(q.search ?? '');
+  }
+
+  @Post('patients/lookup')
+  @HttpCode(200)
+  @ApiOperation({
+    summary: 'Пацієнт за ПІБ: точний збіг через HMAC (PATIENT_ID_SECRET), ПІБ не зберігається',
+  })
+  @ApiOkResponse({ type: [PatientOptionDto] })
+  lookup(@Body() b: PatientLookupDto): Promise<PatientOptionDto[]> {
+    return this.uploads.patientByName(b.name);
   }
 
   @Get('uploads')
@@ -110,6 +124,11 @@ export class UploadsController {
       properties: {
         files: { type: 'array', items: { type: 'string', format: 'binary' } },
         patientCode: { type: 'string' },
+        patientName: { type: 'string' },
+        sex: { type: 'string', enum: ['F', 'M'] },
+        birthYear: { type: 'integer' },
+        studyDate: { type: 'string', format: 'date' },
+        note: { type: 'string' },
         view: { type: 'string', enum: ['auto', 'PA', 'AP'] },
         device: { type: 'string', enum: ['desktop', 'mobile'] },
       },

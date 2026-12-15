@@ -72,7 +72,9 @@
     "LL": "lateral",
     "LATERAL": "lateral",
     "frontal_auto": "frontal (auto)",
-    "unknown": "view not determined"
+    "unknown": "view not determined",
+    "full": "Full version",
+    "mobile": "Mobile version"
   },
   "viewLong": {
     "PA": "PA (posteroanterior)",
@@ -156,7 +158,7 @@
       "UPLOAD_NO_FILES": "Add at least one file",
       "UPLOAD_TOO_MANY_FILES": "At most {{max}} files at once",
       "UPLOAD_BAD_PATIENT_CODE": "The patient number looks like P-0042",
-      "UPLOAD_PATIENT_NOT_FOUND": "Patient {{code}} is not in the system. Leave the field empty for a new patient.",
+      "UPLOAD_PATIENT_NOT_FOUND": "Patient {{code}} is not in the system. Check the number or enter the full name.",
       "UPLOAD_NOT_FOUND": "Upload not found",
       "UPLOAD_IMAGE_NOT_STORED": "The image is not stored yet",
       "UPLOAD_BAD_FIELD": "Files are sent in the field “files”",
@@ -195,7 +197,10 @@
       "REANALYSIS_FAILED": "Re-analysis failed (the previous result is kept)",
       "UPLOAD_RATE_LIMITED": "Demo limit: at most {{max}} images per hour. Try again later.",
       "DEMO_FULL": "The demo is full: it keeps at most {{max}} studies. Uploaded images are removed automatically, try again later.",
-      "HEATMAP_UNAVAILABLE": "Heatmap temporarily unavailable"
+      "HEATMAP_UNAVAILABLE": "Heatmap temporarily unavailable",
+      "UPLOAD_PATIENT_REQUIRED": "Enter the patient: number P-0042 or full name",
+      "UPLOAD_BAD_BIRTH_YEAR": "Birth year between 1900 and {{max}}",
+      "UPLOAD_BAD_STUDY_DATE": "Invalid image date: it cannot be in the future or before the birth year"
     }
   },
   "actions": {
@@ -233,7 +238,8 @@
     "stats": "Statistics",
     "admin": "Administration",
     "about": "About",
-    "changePassword": "Change password"
+    "changePassword": "Change password",
+    "sent": "Sent"
   },
   "alerts": {
     "toggle": "Critical-case alert",

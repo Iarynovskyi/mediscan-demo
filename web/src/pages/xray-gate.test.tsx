@@ -8,8 +8,8 @@ import { detail, me } from '../test/fixtures';
 import { mockFetch, renderUi } from '../test/render';
 import { AboutPage } from './AboutPage';
 import { MobilePage } from './MobilePage';
+import { SentPage } from './SentPage';
 import { StudyPage } from './StudyPage';
-import { UploadPage } from './UploadPage';
 
 const tech = (locale: 'uk' | 'en' = 'uk') => me({ login: 'lab1', roles: ['technician'], locale });
 const NOT_XRAY = { code: 'not_xray', severity: 'severe' as const, message: '-', params: {} };
@@ -87,7 +87,7 @@ describe('/upload: попередження в списку', () => {
       },
       { me: tech() },
     );
-    renderUi(<UploadPage />, { me: tech() });
+    renderUi(<SentPage />, { me: tech() });
     const rows = await screen.findAllByTestId('upload-row');
     expect(within(rows[0]).getByTestId('upload-reason')).toHaveTextContent('Схоже, це не рентгенограма');
     expect(within(rows[1]).getByTestId('upload-warnings')).toHaveTextContent(

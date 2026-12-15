@@ -73,3 +73,50 @@ export function rememberIds(ids: string[]): void {
     localStorage.setItem(KEY, JSON.stringify(all));
   } catch {}
 }
+
+export type Bitmap = CanvasImageSource & { width: number; height: number; close?: () => void };
+
+export async function loadPhoto(file: Blob): Promise<Bitmap> {
+  if ('createImageBitmap' in window) {
+    try {
+      return await createImageBitmap(file, { imageOrientation: 'from-image' });
+    } catch {}
+  }
+  const url = URL.createObjectURL(file);
+  try {
+    const img = new Image();
+    img.src = url;
+    await img.decode();
+    return img;
+  } finally {
+    URL.revokeObjectURL(url);
+  }
+}
+
+export async function rotatedBlob(file: Blob, rotation: number): Promise<Blob> {
+  if (!(((rotation % 360) + 360) % 360)) return file;
+  const img = await loadPhoto(file);
+  try {
+    return await toJpeg(render(img, rotation, FULL));
+  } finally {
+    img.close?.();
+  }
+}
+
+const previews = new WeakMap<Blob, string>();
+
+export function previewUrl(blob: Blob): string | null {
+  if (typeof URL.createObjectURL !== 'function') return null;
+  let url = previews.get(blob);
+  if (!url) {
+    url = URL.createObjectURL(blob);
+    previews.set(blob, url);
+  }
+  return url;
+}
+
+export function releasePreview(blob: Blob) {
+  const url = previews.get(blob);
+  if (url) URL.revokeObjectURL(url);
+  previews.delete(blob);
+}

@@ -8,6 +8,7 @@ import { AppModule } from './app.module';
 import { ApiErrorFilter } from './common/api-error';
 import { TrustedProxies } from './common/trusted-proxies';
 import { APP_CONFIG, type AppConfig } from './config/config';
+import { publicUrlWarning } from './config/public-url';
 
 export function configureApp(app: INestApplication): void {
   const express = app.getHttpAdapter().getInstance() as { set(k: string, v: unknown): void };
@@ -36,7 +37,10 @@ async function bootstrap(): Promise<void> {
   configureApp(app);
   const config = app.get<AppConfig>(APP_CONFIG);
   await app.listen(config.PORT);
-  new Logger('Bootstrap').log(`API: http://localhost:${config.PORT}/api, Swagger: /api/docs`);
+  const log = new Logger('Bootstrap');
+  log.log(`API: http://localhost:${config.PORT}/api, Swagger: /api/docs`);
+  const warning = publicUrlWarning(config.PUBLIC_URL, process.env.RENDER_EXTERNAL_HOSTNAME);
+  if (warning) log.warn(warning);
 }
 
 if (require.main === module) {

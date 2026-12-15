@@ -50,6 +50,9 @@ export interface StudyListItem {
   number: number;
   numberLabel: string;
   patientCode: string;
+  patientSex?: 'F' | 'M' | null;
+  patientBirthYear?: number | null;
+  note?: string | null;
   receivedAt: string;
   studyDate: string | null;
   source: 'seed' | 'manual';
@@ -306,6 +309,9 @@ export interface PatientOption {
   code: string;
   studies: number;
   lastStudyAt: string | null;
+  sex: 'F' | 'M' | null;
+  birthYear: number | null;
+  matchedBy: 'code' | 'name';
 }
 
 export interface Stats {

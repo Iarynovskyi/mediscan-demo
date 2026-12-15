@@ -9,10 +9,8 @@
   "noCrop": "No crop",
   "send": "Send",
   "openError": "Could not open the photo. Try again.",
-  "checkPhoto": "Patient: {{patient}} · check the photo before sending",
-  "newPatient": "new",
-  "patient": "Patient number",
-  "patientPlaceholder": "P-… (empty: new patient)",
+  "patient": "Patient",
+  "patientPlaceholder": "P-0042 or full name",
   "camera": "Take photo",
   "gallery": "Choose from gallery",
   "cameraAria": "Camera",
@@ -21,5 +19,7 @@
   "tip": "Phone parallel to the screen, the whole image in the frame, no glare.",
   "sent": "Sent from this phone",
   "sentEmpty": "Nothing yet. The status will appear here after sending.",
-  "doctorOnly": "Only the physician sees the results in the worklist."
+  "doctorOnly": "Only the physician sees the results in the worklist.",
+  "retake": "Retake",
+  "steps": "1. Photograph the image. 2. Check the photo and enter the patient. 3. Send."
 }

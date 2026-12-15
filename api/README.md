@@ -27,6 +27,14 @@ Vercel (web, проксі /api) ──► Render free (цей сервіс, Dock
 
 1. `POST /api/uploads` (лише PNG / JPEG до 10 МБ, тип за вмістом): знімок іде в B2 (`studies/{id}/image.png|jpg`), у БД
    лише ключ, розмір, sha256 і тип. Одне завантаження дає одне дослідження.
+   Один запит несе файл і метадані: пацієнт (`patientCode` П-0042 або `patientName`), `sex` F / M, `birthYear`,
+   `view` PA / AP / auto, `studyDate` (YYYY-MM-DD), `note` до 500 символів. Пацієнт обов'язковий
+   (`UPLOAD_PATIENT_REQUIRED`); невідомий код дає 404 `UPLOAD_PATIENT_NOT_FOUND`, а за ПІБ пацієнта знаходить або створює.
+   ПІБ не зберігається: лише HMAC з `PATIENT_ID_SECRET` у тому ж `patients.id_hash` (регістр і пробіли не важать).
+   Точний пошук за ПІБ: `POST /api/patients/lookup` з тілом `{ name }` (ім'я не потрапляє в URL і логи). Стать і рік
+   дописуються пацієнту, лише якщо їх ще немає. Аналіз ставиться в чергу тільки цим запитом: веб тримає чернетки в
+   браузері й надсилає їх після «Відправити». Журнал `study_uploaded`: хто, скільки файлів, пацієнт, новий чи ні,
+   проєкція. Міграція `20261216000000_upload_metadata` додає `patients.sex`, `patients.birth_year`, `studies.note`.
 2. `AnalysisRunner` одразу ставить його в чергу (паралельність `ANALYSIS_CONCURRENCY`, 1–4). Статуси ті самі: `received` →
    `analyzing` → `done` / `unreliable` / `failed`. Збій повторюється до `ANALYSIS_ATTEMPTS` разів з наростаючою паузою,
    відмова через вхідний файл не повторюється. Після рестарту дослідження в `received` / `analyzing` аналізуються знову.
@@ -73,7 +81,7 @@ Vercel (web, проксі /api) ──► Render free (цей сервіс, Dock
 | `HF_SPACE`*, `HF_TOKEN`* | `owner/name` Space і токен з доступом на читання (Space приватний) |
 | `MODEL_TIMEOUT_MS`, `MODEL_RETRIES` | 120000, 2 |
 | `ANALYSIS_CONCURRENCY`, `ANALYSIS_ATTEMPTS`, `ANALYSIS_BACKOFF_MS` | 1, 3, 5000 |
-| `PUBLIC_URL`* | адреса фронтенду на Vercel (для QR мобільного завантаження) |
+| `PUBLIC_URL`* | адреса фронтенду на Vercel (`https://<проєкт>.vercel.app`), не Render: перевірка Origin і `mobileUrl` у `/api/uploads/config`. Якщо вказує на сам API (`RENDER_EXTERNAL_HOSTNAME`), на старті попередження в лог |
 | `TRUST_PROXY` | `loopback`, CIDR або число проксі перед API. За Vercel → Render: `2` |
 | `COOKIE_SECURE` | `auto` (Secure у production), `true`, `false`. Cookie завжди `SameSite=Lax`, httpOnly |
 | `DEMO_DOCTOR_PASSWORD`, `DEMO_LAB_PASSWORD`, `DEMO_ADMIN_PASSWORD` | паролі демо-користувачів, ≥ 10 символів |

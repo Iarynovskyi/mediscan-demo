@@ -173,7 +173,13 @@
     "previous": "previous image: {{when}} ({{number}})",
     "firstImage": "the patient’s first image",
     "model": "model",
-    "modelDetails": "Model {{model}}, thresholds {{method}}, analysis {{sec}} s"
+    "modelDetails": "Model {{model}}, thresholds {{method}}, analysis {{sec}} s",
+    "sex": {
+      "F": "female",
+      "M": "male"
+    },
+    "born": "born {{year}}",
+    "note": "Note: {{note}}"
   },
   "lock": {
     "text": "(until {{time}}). You see the card in read-only mode.",

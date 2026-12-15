@@ -14,17 +14,24 @@ import { hasRole } from '../auth/roles';
 import type { Session } from '../auth/session.store';
 import { apiError } from '../common/api-error';
 import { studyLabel } from '../common/format';
-import { newOpaqueId, OPAQUE_PID_PREFIX } from '../common/ids';
+import { newOpaqueId } from '../common/ids';
 import { type ImageKind, sniffKind } from '../common/image';
 import type { InputWarning } from '../common/types';
 import { viewInfo } from '../common/view';
 import { warningReason, type WarningReason } from '../common/warnings';
 import { APP_CONFIG, type AppConfig } from '../config/config';
 import type { Analysis, Patient, Study, StoredObject, Upload } from '../generated/prisma/client';
-import { patientIdHash } from '../patients/pseudonym';
+import { patientNameHash } from '../patients/pseudonym';
 import { PrismaService } from '../prisma/prisma.service';
 import { StoredObjects } from '../storage/stored-objects';
 import { IntakeService } from '../studies/intake.service';
+import {
+  isApiErrorBody,
+  normalizePatientCode,
+  parseUploadMeta,
+  type PatientStore,
+  resolvePatient,
+} from './metadata';
 import type {
   PatientOptionDto,
   UploadConfigDto,
@@ -42,10 +49,7 @@ export const KIND_LABEL: Record<ImageKind, string> = { jpeg: 'JPEG', png: 'PNG' 
 export const MAX_FILES = 5;
 const HOUR_MS = 3_600_000;
 
-export function normalizePatientCode(raw: string | undefined): string | null {
-  const m = /^\s*(?:[ПпPp]\s*-?\s*)?№?\s*0*(\d{1,9})\s*$/.exec(raw ?? '');
-  return m ? `П-${m[1].padStart(4, '0')}` : null;
-}
+export { normalizePatientCode } from './metadata';
 
 function unreliableReason(warnings: InputWarning[]): WarningReason | null {
   const w = warnings.find((x) => x.severity === 'severe') ?? warnings[0];
@@ -121,6 +125,28 @@ export class UploadsService {
     };
   }
 
+  async patientByName(name: string): Promise<PatientOptionDto[]> {
+    const p = await this.prisma.patient.findUnique({
+      where: { idHash: patientNameHash(this.config.PATIENT_ID_SECRET, name) },
+      include: { studies: { select: { receivedAt: true }, orderBy: { receivedAt: 'desc' } } },
+    });
+    return p ? [this.option(p, 'name')] : [];
+  }
+
+  private option(
+    p: Patient & { studies: { receivedAt: Date }[] },
+    matchedBy: 'code' | 'name',
+  ): PatientOptionDto {
+    return {
+      code: p.code,
+      studies: p.studies.length,
+      lastStudyAt: p.studies[0]?.receivedAt ?? null,
+      sex: p.sex,
+      birthYear: p.birthYear,
+      matchedBy,
+    };
+  }
+
   async patients(search: string): Promise<PatientOptionDto[]> {
     const digits = search.replace(/\D/g, '');
     const rows = await this.prisma.patient.findMany({
@@ -138,11 +164,7 @@ export class UploadsService {
           p.code === exact,
       )
       .sort((a, b) => Number(b.code === exact) - Number(a.code === exact))
-      .map((p) => ({
-        code: p.code,
-        studies: p.studies.length,
-        lastStudyAt: p.studies[0]?.receivedAt ?? null,
-      }));
+      .map((p) => this.option(p, 'code'));
   }
 
   private async quota(me: Session, ip: string | null): Promise<UploadQuota> {
@@ -176,28 +198,14 @@ export class UploadsService {
       });
       throw new HttpException({ statusCode: 429, ...over }, HttpStatus.TOO_MANY_REQUESTS);
     }
-    let selected: Patient | null = null;
-    if (form.patientCode) {
-      const code = normalizePatientCode(form.patientCode);
-      if (!code) {
-        throw new BadRequestException(
-          apiError('UPLOAD_BAD_PATIENT_CODE', 'Patient number looks like P-0042'),
-        );
-      }
-      selected = await this.prisma.patient.findUnique({ where: { code } });
-      if (!selected)
-        throw new NotFoundException(
-          apiError(
-            'UPLOAD_PATIENT_NOT_FOUND',
-            `Patient ${code} is not in the system. Leave the field empty for a new patient.`,
-            { code },
-          ),
-        );
-    }
+    const meta = parseUploadMeta(form);
+    if (isApiErrorBody(meta)) throw new BadRequestException(meta);
+    const resolved = await resolvePatient(this.patientStore, this.config.PATIENT_ID_SECRET, meta);
+    if ('error' in resolved) throw new NotFoundException(resolved.error);
+    const patient = resolved.patient;
     const device = form.device ?? 'desktop';
     const view = form.view && form.view !== 'auto' ? form.view : null;
     const results: UploadItemResultDto[] = [];
-    let newPatient: Patient | null = null;
     const kinds = { jpeg: 0, png: 0 };
     for (const [index, f] of files.entries()) {
       const kind = sniffKind(f.buffer);
@@ -214,13 +222,14 @@ export class UploadsService {
       }
       kinds[kind]++;
       try {
-        const patient = selected ?? newPatient ?? (newPatient = await this.newManualPatient());
         const study = await this.intake.create({
           image: f.buffer,
           kind,
           patientId: patient.id,
           source: 'manual',
           viewPosition: view,
+          studyDate: meta.studyDate,
+          note: meta.note,
         });
         const row = await this.prisma.upload.create({
           data: {
@@ -251,8 +260,12 @@ export class UploadsService {
         rejected: files.length - stored,
         kinds,
         device,
-        patient: selected?.code ?? newPatient?.code ?? null,
-        newPatient: !selected && Boolean(newPatient),
+        patient: patient.code,
+        newPatient: resolved.created,
+        patientBy: meta.patientCode ? 'code' : 'name',
+        view: view ?? 'auto',
+        studyDate: Boolean(meta.studyDate),
+        note: Boolean(meta.note),
         uploads: results.filter((r) => r.ok).map((r) => r.upload!.id),
       },
       ip,
@@ -260,11 +273,12 @@ export class UploadsService {
     return { items: results };
   }
 
-  private async newManualPatient(): Promise<Patient> {
-    const opaqueId = newOpaqueId();
-    const idHash = patientIdHash(this.config.PATIENT_ID_SECRET, `${OPAQUE_PID_PREFIX}${opaqueId}`, '');
-    return this.prisma.patient.create({ data: { idHash, opaqueId } });
-  }
+  private readonly patientStore: PatientStore = {
+    findByCode: (code) => this.prisma.patient.findUnique({ where: { code } }),
+    findByHash: (idHash) => this.prisma.patient.findUnique({ where: { idHash } }),
+    create: (data) => this.prisma.patient.create({ data: { ...data, opaqueId: newOpaqueId() } }),
+    update: (id, data) => this.prisma.patient.update({ where: { id }, data }),
+  };
 
   private async row(id: string, me: Session): Promise<UploadRow> {
     const u = await this.prisma.upload.findUnique({
