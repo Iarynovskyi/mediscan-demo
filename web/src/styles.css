@@ -35,6 +35,12 @@
   --ms-new-bg: #22303c;
   --ms-nav-active-fg: #bcd2e4;
   --ms-ok: #5fd39a;
+  --ms-sel-bg: #4c6d89;
+  --ms-sel-fg: #ffffff;
+  --ms-unsel-bd: #3a4250;
+  --ms-unsel-fg: #a0aab8;
+  --ms-unsel-hover: #1c2430;
+  --ms-focus: #9dbad3;
 
   --ms-chart-high: #ff8a80;
   --ms-chart-mid: #f2c14e;
@@ -59,6 +65,12 @@
   --ms-faint: #566070;
   --ms-link: #3d5a73;
   --ms-accent: #4c6d89;
+  --ms-sel-bg: #3d5a73;
+  --ms-sel-fg: #ffffff;
+  --ms-unsel-bd: #8b96a5;
+  --ms-unsel-fg: #4a5564;
+  --ms-unsel-hover: #e4ebf2;
+  --ms-focus: #3d5a73;
   --ms-viewer-bg: #07090c;
 
   --ms-high-fg: #a3261d;
@@ -129,6 +141,14 @@ body {
   align-items: center;
   gap: 8px;
   padding: 4px 12px 16px;
+  color: inherit;
+  text-decoration: none;
+  border-radius: 8px;
+}
+
+.ms-nav-brand:focus-visible {
+  outline: 2px solid var(--ms-accent);
+  outline-offset: 2px;
 }
 
 .ms-nav-links {
@@ -328,6 +348,12 @@ body {
   --ms-faint: #8c96a5;
   --ms-link: #9dbad3;
   --ms-accent: #5f819e;
+  --ms-sel-bg: #4c6d89;
+  --ms-sel-fg: #ffffff;
+  --ms-unsel-bd: #3a4250;
+  --ms-unsel-fg: #a0aab8;
+  --ms-unsel-hover: #1c2430;
+  --ms-focus: #9dbad3;
   --ms-mid-fg: #f4cf73;
   color: var(--ms-text);
 }
@@ -833,4 +859,222 @@ body {
   color: var(--ms-mid-fg);
   font-size: 12.5px;
   line-height: 1.35;
+}
+
+.ms-btn:focus-visible {
+  outline: 2px solid var(--ms-focus);
+  outline-offset: 2px;
+}
+
+.ms-btn:where(:disabled:not([data-loading]), [data-disabled]:not([data-loading])) {
+  cursor: not-allowed;
+  box-shadow: none;
+}
+
+.ms-toggle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: 32px;
+  min-width: 32px;
+  padding: 0 12px;
+  border-radius: 8px;
+  border: 1px solid var(--ms-unsel-bd);
+  background: transparent;
+  color: var(--ms-unsel-fg);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 400;
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    background-color 120ms ease,
+    color 120ms ease,
+    border-color 120ms ease;
+}
+
+.ms-toggle:hover:not(:disabled, [aria-pressed='true'], [aria-selected='true'], [data-active]) {
+  background: var(--ms-unsel-hover);
+  color: var(--ms-text);
+}
+
+.ms-toggle[aria-pressed='true'],
+.ms-toggle[aria-selected='true'],
+.ms-toggle[data-active] {
+  background: var(--ms-sel-bg);
+  border-color: var(--ms-sel-bg);
+  color: var(--ms-sel-fg);
+  font-weight: 500;
+}
+
+.ms-toggle:focus-visible {
+  outline: 2px solid var(--ms-focus);
+  outline-offset: 2px;
+}
+
+.ms-toggle:disabled {
+  cursor: not-allowed;
+  opacity: 0.55;
+}
+
+.ms-toggle-pill {
+  height: 34px;
+  padding: 0 14px;
+  border-radius: 17px;
+}
+
+.ms-toggle-tool {
+  height: 36px;
+  min-width: 36px;
+}
+
+.ms-toggle-tab {
+  height: 36px;
+  font-size: 14px;
+}
+
+.ms-toggle-card {
+  height: auto;
+  flex: 1;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  padding: 12px 14px;
+  border-radius: 10px;
+  text-align: left;
+  white-space: normal;
+  color: var(--ms-text);
+}
+
+.ms-toggle-card .ms-toggle-title {
+  font-weight: 600;
+}
+
+.ms-toggle-card .ms-toggle-desc {
+  color: var(--ms-muted);
+  font-size: 13px;
+}
+
+.ms-toggle-card[aria-pressed='true'] .ms-toggle-desc {
+  color: var(--ms-sel-fg);
+}
+
+.ms-toggle-group {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.ms-seg {
+  background: transparent;
+  border: 1px solid var(--ms-unsel-bd);
+  padding: 2px;
+  --separator-color: transparent;
+}
+
+.ms-seg-indicator {
+  background-color: var(--ms-sel-bg);
+  box-shadow: none;
+}
+
+.ms-seg-label {
+  color: var(--ms-unsel-fg);
+  font-weight: 400;
+}
+
+.ms-seg-label[data-active] {
+  color: var(--ms-sel-fg);
+  font-weight: 500;
+}
+
+.ms-seg-label[data-active]::before {
+  background-color: var(--ms-sel-bg);
+}
+
+.ms-seg-label:not([data-active], [data-disabled], [data-read-only]):hover {
+  color: var(--ms-text);
+  background: var(--ms-unsel-hover);
+}
+
+.ms-seg-input:focus-visible + .ms-seg-label {
+  outline: 2px solid var(--ms-focus);
+  outline-offset: 2px;
+}
+
+.ms-chip {
+  background: transparent;
+  border: 1px solid var(--ms-unsel-bd);
+  color: var(--ms-unsel-fg);
+}
+
+.ms-chip:hover {
+  background: var(--ms-unsel-hover);
+}
+
+.ms-chip[data-checked] {
+  background: var(--ms-sel-bg);
+  border-color: var(--ms-sel-bg);
+  color: var(--ms-sel-fg);
+  font-weight: 500;
+}
+
+.ms-chip-input:focus-visible + .ms-chip {
+  outline: 2px solid var(--ms-focus);
+  outline-offset: 2px;
+}
+
+.ms-tab {
+  border: 1px solid var(--ms-unsel-bd);
+  border-radius: 8px;
+  color: var(--ms-unsel-fg);
+}
+
+.ms-tab:hover:not([data-active]) {
+  background: var(--ms-unsel-hover);
+}
+
+.ms-tab[data-active] {
+  background: var(--ms-sel-bg);
+  border-color: var(--ms-sel-bg);
+  color: var(--ms-sel-fg);
+  font-weight: 500;
+}
+
+.ms-tab:focus-visible {
+  outline: 2px solid var(--ms-focus);
+  outline-offset: 2px;
+}
+
+.ms-radio {
+  border-color: var(--ms-unsel-bd);
+}
+
+.ms-radio:checked {
+  background-color: var(--ms-sel-bg);
+  border-color: var(--ms-sel-bg);
+}
+
+.ms-select-card {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px;
+  border-radius: 10px;
+  background: var(--ms-surface);
+  border: 1px solid var(--ms-border);
+}
+
+.ms-select-card[data-selected] {
+  background: var(--ms-surface-active);
+  border-color: var(--ms-sel-bg);
+  box-shadow:
+    inset 4px 0 0 var(--ms-sel-bg),
+    0 0 0 1px var(--ms-sel-bg);
+}
+
+.ms-select-card:has(button:focus-visible) {
+  outline: 2px solid var(--ms-focus);
+  outline-offset: 2px;
 }

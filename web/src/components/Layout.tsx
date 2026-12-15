@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import { NavLink } from 'react-router';
+import { Link, NavLink } from 'react-router';
 
 import { useSummary } from '../api/client';
 import type { LiveState } from '../api/events';
@@ -40,13 +40,13 @@ export function Layout({ live, children }: { live: LiveState; children: ReactNod
   return (
     <div className={mobile ? 'ms-shell ms-mobile' : 'ms-shell'}>
       <nav aria-label={t('menu.region')} className="ms-nav">
-        <div className="ms-nav-brand">
+        <Link to="/" className="ms-nav-brand" aria-label={t('menu.home')} data-testid="nav-home">
           <Logo />
           <div style={{ display: 'flex', flexDirection: 'column' }}>
             <span style={{ fontWeight: 700, fontSize: 16 }}>MediScan</span>
             <span style={{ fontSize: 12, color: 'var(--ms-muted)' }}>{t('menu.localServer')}</span>
           </div>
-        </div>
+        </Link>
         <div className="ms-nav-links">
           <NavLink to="/" style={({ isActive }) => navItem(isActive)} end>
             <svg

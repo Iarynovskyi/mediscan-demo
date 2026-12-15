@@ -160,18 +160,7 @@ export function ConditionsList({
           : t('conditions.probabilityHint');
         return (
           <div key={p.id} style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
-            <div
-              data-testid={`condition-${p.id}`}
-              style={{
-                display: 'flex',
-                alignItems: 'center',
-                gap: 8,
-                padding: 10,
-                borderRadius: 10,
-                background: on ? 'var(--ms-surface-active)' : 'var(--ms-surface)',
-                border: `1px solid ${on ? 'var(--ms-accent)' : 'var(--ms-border)'}`,
-              }}
-            >
+            <div data-testid={`condition-${p.id}`} className="ms-select-card" data-selected={on || undefined}>
               <button
                 type="button"
                 aria-pressed={on}

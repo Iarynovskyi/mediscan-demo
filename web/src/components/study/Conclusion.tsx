@@ -184,18 +184,6 @@ function PdfButton({
 export function Conclusion({ s, api }: { s: StudyDetail; api?: ReviewApi }) {
   const { t } = useTranslation('study');
   const [tab, setTab] = useState<'template' | 'en'>('template');
-  const tabStyle = (on: boolean): React.CSSProperties => ({
-    height: 32,
-    padding: '0 12px',
-    borderRadius: 8,
-    font: 'inherit',
-    fontSize: 13,
-    cursor: 'pointer',
-    background: on ? 'var(--ms-surface-active)' : 'transparent',
-    color: on ? 'var(--ms-text)' : 'var(--ms-muted)',
-    border: `1px solid ${on ? 'var(--ms-accent)' : 'var(--ms-border-strong)'}`,
-    fontWeight: on ? 600 : 400,
-  });
   const report = s.reportEn;
   const nFlagged = report?.flaggedSentences.length ?? 0;
   const nRemoved = report?.removedSentences.length ?? 0;
@@ -212,12 +200,12 @@ export function Conclusion({ s, api }: { s: StudyDetail; api?: ReviewApi }) {
       style={{ display: 'flex', flexDirection: 'column', gap: 10 }}
     >
       <h2 style={{ margin: 0, fontSize: 15, fontWeight: 700 }}>{t('conclusion.region')}</h2>
-      <div role="tablist" style={{ display: 'flex', gap: 6 }}>
+      <div role="tablist" className="ms-toggle-group">
         <button
           type="button"
           role="tab"
           aria-selected={tab === 'template'}
-          style={tabStyle(tab === 'template')}
+          className="ms-toggle"
           onClick={() => setTab('template')}
         >
           {t('conclusion.tabTemplate')}
@@ -226,7 +214,7 @@ export function Conclusion({ s, api }: { s: StudyDetail; api?: ReviewApi }) {
           type="button"
           role="tab"
           aria-selected={tab === 'en'}
-          style={tabStyle(tab === 'en')}
+          className="ms-toggle"
           onClick={() => setTab('en')}
         >
           {t('conclusion.tabModel')}

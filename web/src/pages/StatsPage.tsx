@@ -219,15 +219,15 @@ export function StatsPage() {
     /^\d{4}-\d{2}-\d{2}$/.test(range.from) && /^\d{4}-\d{2}-\d{2}$/.test(range.to) && range.from <= range.to;
 
   const presetBtn = (p: Preset, label: string) => (
-    <Button
+    <button
       key={p}
-      variant={preset === p ? 'filled' : 'default'}
-      size="sm"
+      type="button"
+      className="ms-toggle"
       aria-pressed={preset === p}
       onClick={() => setPreset(p)}
     >
       {label}
-    </Button>
+    </button>
   );
 
   return (

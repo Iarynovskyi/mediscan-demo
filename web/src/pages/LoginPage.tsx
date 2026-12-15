@@ -121,17 +121,17 @@ export function LoginPage() {
             style={{ display: 'flex', flexDirection: 'column', gap: 6, fontSize: 13 }}
           >
             <span style={{ color: 'var(--ms-muted)' }}>{t('demo.accounts')}</span>
-            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
+            <div className="ms-toggle-group">
               {DEMO_ACCOUNTS.map((a) => (
-                <Button
+                <button
                   key={a.login}
                   type="button"
-                  size="compact-sm"
-                  variant={form.login === a.login ? 'light' : 'default'}
+                  className="ms-toggle"
+                  aria-pressed={form.login === a.login}
                   onClick={() => setForm((f) => ({ ...f, login: a.login }))}
                 >
                   {a.login} · {t(`common:roles.${a.role}`)}
-                </Button>
+                </button>
               ))}
             </div>
             <span style={{ color: 'var(--ms-faint)', fontSize: 12 }}>{t('demo.passwords')}</span>

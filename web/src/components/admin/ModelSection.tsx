@@ -45,25 +45,10 @@ function Choice({
       data-testid={testId}
       disabled={disabled}
       onClick={onClick}
-      className="ms-choice"
-      style={{
-        display: 'flex',
-        flexDirection: 'column',
-        alignItems: 'flex-start',
-        gap: 4,
-        textAlign: 'left',
-        padding: '12px 14px',
-        borderRadius: 10,
-        font: 'inherit',
-        color: 'var(--ms-text)',
-        cursor: disabled ? 'wait' : 'pointer',
-        background: on ? 'var(--ms-surface-active)' : 'var(--ms-sidebar)',
-        border: `1px solid ${on ? 'var(--ms-accent)' : 'var(--ms-border-strong)'}`,
-        flex: 1,
-      }}
+      className="ms-toggle ms-toggle-card"
     >
-      <span style={{ fontWeight: 600 }}>{title}</span>
-      <span style={{ color: 'var(--ms-muted)', fontSize: 13 }}>{desc}</span>
+      <span className="ms-toggle-title">{title}</span>
+      <span className="ms-toggle-desc">{desc}</span>
     </button>
   );
 }

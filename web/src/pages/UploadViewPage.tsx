@@ -97,7 +97,7 @@ export function UploadViewPage() {
         </button>
         <button
           type="button"
-          style={btn}
+          className="ms-toggle ms-toggle-tool"
           aria-pressed={view.invert}
           onClick={() => setView({ ...view, invert: !view.invert })}
         >

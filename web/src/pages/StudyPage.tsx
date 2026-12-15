@@ -46,12 +46,6 @@ const toolBtn: React.CSSProperties = {
   justifyContent: 'center',
   gap: 6,
 };
-const toolOn: React.CSSProperties = {
-  ...toolBtn,
-  border: '1px solid var(--ms-accent)',
-  background: 'var(--ms-surface-active)',
-  fontWeight: 600,
-};
 
 function ToolIcon({ d, circle }: { d: string; circle?: boolean }) {
   return (
@@ -419,7 +413,8 @@ export function StudyPage() {
                   type="button"
                   aria-label={t('viewer.windowing')}
                   title={t('viewer.windowing')}
-                  style={view.brightness !== 1 || view.contrast !== 1 ? toolOn : toolBtn}
+                  className="ms-toggle ms-toggle-tool"
+                  data-active={view.brightness !== 1 || view.contrast !== 1 || undefined}
                 >
                   <ToolIcon d="M12 3a9 9 0 1 0 0 18zM12 3a9 9 0 0 1 0 18" />
                 </button>
@@ -458,7 +453,7 @@ export function StudyPage() {
                 type="button"
                 aria-label={t('viewer.invert')}
                 aria-pressed={view.invert}
-                style={view.invert ? toolOn : toolBtn}
+                className="ms-toggle ms-toggle-tool"
                 onClick={() => setView({ ...view, invert: !view.invert })}
               >
                 <ToolIcon d="M4 4h16v16H4zM4 20L20 4" />
@@ -485,7 +480,7 @@ export function StudyPage() {
                 <button
                   type="button"
                   aria-pressed={showCompare}
-                  style={{ ...(showCompare ? toolOn : toolBtn), whiteSpace: 'nowrap' }}
+                  className="ms-toggle ms-toggle-tool"
                   onClick={() => setCompare(!compare)}
                 >
                   {showCompare ? t('viewer.compareClose') : t('viewer.compare')}
@@ -548,17 +543,7 @@ export function StudyPage() {
                     type="button"
                     aria-pressed={opacity === o}
                     onClick={() => setOpacity(o)}
-                    style={{
-                      height: 30,
-                      padding: '0 10px',
-                      borderRadius: 6,
-                      font: 'inherit',
-                      fontSize: 12,
-                      cursor: 'pointer',
-                      background: opacity === o ? 'var(--ms-text)' : 'var(--ms-surface)',
-                      color: opacity === o ? 'var(--ms-bg)' : 'var(--ms-text-soft)',
-                      border: `1px solid ${opacity === o ? 'var(--ms-text)' : 'var(--ms-border-strong)'}`,
-                    }}
+                    className="ms-toggle"
                   >
                     {o === 0 ? t('heatmap.off') : `${Math.round(o * 100)}%`}
                   </button>

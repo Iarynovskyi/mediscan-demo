@@ -272,18 +272,6 @@ export function WorklistPage({ live }: { live: LiveState }) {
     pageSize: PAGE_SIZE,
   });
 
-  const tabStyle = (on: boolean): React.CSSProperties => ({
-    font: 'inherit',
-    fontSize: 15,
-    cursor: 'pointer',
-    background: 'transparent',
-    border: 0,
-    padding: '8px 2px',
-    marginRight: 18,
-    color: on ? 'var(--ms-text)' : 'var(--ms-muted)',
-    fontWeight: on ? 700 : 400,
-    borderBottom: `2px solid ${on ? 'var(--ms-accent)' : 'transparent'}`,
-  });
   const counts =
     data?.counts ??
     (summary ? { main: summary.main, unreliable: summary.unreliable, byRisk: summary.byRisk } : undefined);
@@ -345,15 +333,12 @@ export function WorklistPage({ live }: { live: LiveState }) {
         <SummaryCards summary={summary} doctor={doctor} />
       </section>
 
-      <div
-        role="tablist"
-        style={{ display: 'flex', alignItems: 'center', borderBottom: '1px solid var(--ms-border)' }}
-      >
+      <div role="tablist" className="ms-toggle-group">
         <button
           type="button"
           role="tab"
           aria-selected={queue === 'main'}
-          style={tabStyle(queue === 'main')}
+          className="ms-toggle ms-toggle-tab"
           onClick={() => {
             setQueue('main');
             setPage(1);
@@ -366,7 +351,7 @@ export function WorklistPage({ live }: { live: LiveState }) {
           type="button"
           role="tab"
           aria-selected={queue === 'unreliable'}
-          style={tabStyle(queue === 'unreliable')}
+          className="ms-toggle ms-toggle-tab"
           onClick={() => {
             setQueue('unreliable');
             setPage(1);
@@ -390,18 +375,7 @@ export function WorklistPage({ live }: { live: LiveState }) {
                   setRisk(c.id);
                   setPage(1);
                 }}
-                style={{
-                  font: 'inherit',
-                  fontSize: 13,
-                  cursor: 'pointer',
-                  height: 34,
-                  padding: '0 14px',
-                  borderRadius: 17,
-                  background: on ? 'var(--ms-text)' : 'var(--ms-surface)',
-                  color: on ? 'var(--ms-bg)' : 'var(--ms-text-soft)',
-                  border: `1px solid ${on ? 'var(--ms-text)' : 'var(--ms-border-strong)'}`,
-                  fontWeight: on ? 600 : 400,
-                }}
+                className="ms-toggle ms-toggle-pill"
               >
                 {c.label}
                 {c.n !== undefined ? ` · ${c.n}` : ''}

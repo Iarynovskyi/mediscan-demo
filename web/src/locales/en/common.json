@@ -239,7 +239,8 @@
     "admin": "Administration",
     "about": "About",
     "changePassword": "Change password",
-    "sent": "Sent"
+    "sent": "Sent",
+    "home": "MediScan: go to the worklist"
   },
   "alerts": {
     "toggle": "Critical-case alert",

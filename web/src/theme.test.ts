@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-import { STEEL, theme } from './theme';
+import { SELECTION, STEEL, theme } from './theme';
 
 const lum = (hex: string) => {
   const [r, g, b] = (hex.match(/\w\w/g) ?? []).map((x) => {
@@ -28,10 +28,11 @@ describe('палітра steel', () => {
   it('10 відтінків від світлого до темного, задані кольори на своїх місцях', () => {
     const steel = theme.colors!.steel!;
     expect(steel).toHaveLength(10);
-    expect([steel[3], steel[6], steel[7], steel[9]]).toEqual([
+    expect([steel[3], steel[5], steel[6], steel[7], steel[9]]).toEqual([
       STEEL.link,
       STEEL.hover,
       STEEL.filled,
+      STEEL.deep,
       STEEL.selectedBg,
     ]);
     for (let i = 1; i < 10; i++) expect(lum(steel[i])).toBeLessThan(lum(steel[i - 1]));
@@ -51,6 +52,70 @@ describe('палітра steel', () => {
       expect(contrast(v['--ms-nav-active-fg'], v['--ms-surface-active'])).toBeGreaterThanOrEqual(4.5);
       expect(contrast(v['--ms-new-fg'], v['--ms-new-bg'])).toBeGreaterThanOrEqual(4.5);
     }
+  });
+
+  it('filled-кнопка: #4c6d89, білий текст, hover світліший і теж ≥ 4.5', () => {
+    expect(STEEL.filled).toBe('#4c6d89');
+    expect(STEEL.onFilled).toBe('#ffffff');
+    expect(lum(STEEL.hover)).toBeGreaterThan(lum(STEEL.filled));
+    expect(contrast(STEEL.onFilled, STEEL.hover)).toBeGreaterThanOrEqual(4.5);
+  });
+
+  it('обраний стан: заливка, білий текст ≥ 4.5, проти фону необраного ≥ 3 в обох темах', () => {
+    const themes = [
+      [SELECTION.dark, vars(':root')],
+      [SELECTION.light, vars("[data-mantine-color-scheme='light']")],
+      [SELECTION.dark, vars('.ms-study-viewer {')],
+    ] as const;
+    expect(SELECTION.dark.bg).toBe('#4c6d89');
+    expect(SELECTION.light.bg).toBe('#3d5a73');
+    expect(SELECTION.dark.border).toBe('#3a4250');
+    for (const [sel, v] of themes) {
+      expect(v['--ms-sel-bg']).toBe(sel.bg);
+      expect(v['--ms-sel-fg']).toBe('#ffffff');
+      expect(contrast(v['--ms-sel-fg'], v['--ms-sel-bg'])).toBeGreaterThanOrEqual(4.5);
+      for (const bg of [v['--ms-bg'], v['--ms-surface'], v['--ms-sidebar']].filter(Boolean)) {
+        expect(contrast(v['--ms-sel-bg'], bg)).toBeGreaterThanOrEqual(3);
+        expect(contrast(v['--ms-unsel-fg'], bg)).toBeGreaterThanOrEqual(4.5);
+      }
+      expect(contrast(v['--ms-text'], v['--ms-unsel-hover'])).toBeGreaterThanOrEqual(4.5);
+    }
+  });
+
+  it('елементи вибору стилізовані централізовано: класи теми, без інлайн-кольорів за станом', () => {
+    const c = theme.components as Record<string, { classNames?: unknown }>;
+    expect(c.SegmentedControl.classNames).toMatchObject({
+      indicator: 'ms-seg-indicator',
+      label: 'ms-seg-label',
+    });
+    expect(c.Chip.classNames).toMatchObject({ label: 'ms-chip' });
+    expect(c.Tabs.classNames).toMatchObject({ tab: 'ms-tab' });
+    expect(c.Radio.classNames).toMatchObject({ radio: 'ms-radio' });
+    expect(c.Button.classNames).toMatchObject({ root: 'ms-btn' });
+    for (const sel of [
+      ".ms-toggle[aria-pressed='true']",
+      ".ms-toggle[aria-selected='true']",
+      '.ms-toggle:focus-visible',
+      '.ms-seg-label[data-active]',
+      '.ms-seg-input:focus-visible + .ms-seg-label',
+      '.ms-chip[data-checked]',
+      '.ms-tab[data-active]',
+    ]) {
+      expect(css).toContain(sel);
+    }
+    const src = import.meta.glob('./**/*.tsx', { query: '?raw', import: 'default', eager: true }) as Record<
+      string,
+      string
+    >;
+    const offenders = Object.entries(src)
+      .filter(([p]) => !p.includes('.test.'))
+      .filter(([, code]) =>
+        /(on|opacity === o|preset === p|showCompare|view\.invert)\s*\?\s*'var\(--ms-(text|surface-active)\)'/.test(
+          code,
+        ),
+      )
+      .map(([p]) => p);
+    expect(offenders).toEqual([]);
   });
 
   it('у стилях не лишилось стандартних синіх', () => {

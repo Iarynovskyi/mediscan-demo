@@ -1,8 +1,13 @@
 import {
+  Button,
+  Chip,
   createTheme,
   defaultVariantColorsResolver,
   type CSSVariablesResolver,
   type MantineColorsTuple,
+  Radio,
+  SegmentedControl,
+  Tabs,
   type VariantColorsResolver,
 } from '@mantine/core';
 
@@ -20,23 +25,29 @@ const dark: MantineColorsTuple = [
 ];
 
 export const STEEL = {
-  filled: '#3d5a73',
-  hover: '#4c6d89',
+  filled: '#4c6d89',
+  hover: '#557694',
+  deep: '#3d5a73',
   link: '#9dbad3',
   selectedBg: '#22303c',
-  onFilled: '#eef4f9',
+  onFilled: '#ffffff',
   selectedText: '#bcd2e4',
 } as const;
 
+export const SELECTION = {
+  dark: { bg: STEEL.filled, fg: '#ffffff', border: '#3a4250' },
+  light: { bg: STEEL.deep, fg: '#ffffff', border: '#8b96a5' },
+} as const;
+
 const steel: MantineColorsTuple = [
-  STEEL.onFilled,
+  '#eef4f9',
   '#dce7f0',
   STEEL.selectedText,
   STEEL.link,
   '#7d9db8',
-  '#5f819e',
   STEEL.hover,
   STEEL.filled,
+  STEEL.deep,
   '#2e4558',
   STEEL.selectedBg,
 ];
@@ -56,7 +67,7 @@ const variantColorResolver: VariantColorsResolver = (input) => {
 
 export const theme = createTheme({
   primaryColor: 'steel',
-  primaryShade: { light: 7, dark: 7 },
+  primaryShade: { light: 6, dark: 6 },
   colors: { dark, steel },
   variantColorResolver,
   fontFamily: 'Inter, system-ui, -apple-system, "Segoe UI", sans-serif',
@@ -65,10 +76,27 @@ export const theme = createTheme({
   radius: { xs: '4px', sm: '6px', md: '8px', lg: '10px', xl: '12px' },
   headings: { fontFamily: 'Inter, system-ui, sans-serif', fontWeight: '700' },
   cursorType: 'pointer',
+  components: {
+    Button: Button.extend({ classNames: { root: 'ms-btn' } }),
+    SegmentedControl: SegmentedControl.extend({
+      classNames: {
+        root: 'ms-seg',
+        indicator: 'ms-seg-indicator',
+        label: 'ms-seg-label',
+        input: 'ms-seg-input',
+      },
+    }),
+    Chip: Chip.extend({ classNames: { label: 'ms-chip', input: 'ms-chip-input' } }),
+    Tabs: Tabs.extend({ classNames: { tab: 'ms-tab' } }),
+    Radio: Radio.extend({ classNames: { radio: 'ms-radio' } }),
+  },
 });
 
 const primary = {
+  '--mantine-color-steel-filled': STEEL.filled,
   '--mantine-color-steel-filled-hover': STEEL.hover,
+  '--mantine-primary-color-filled': STEEL.filled,
+  '--mantine-primary-color-filled-hover': STEEL.hover,
   '--mantine-primary-color-contrast': STEEL.onFilled,
 };
 
@@ -78,7 +106,10 @@ export const cssVariablesResolver: CSSVariablesResolver = () => ({
     ...primary,
     '--mantine-color-body': '#F5F7FA',
     '--mantine-color-dimmed': '#5B6676',
-    '--mantine-color-anchor': STEEL.filled,
+    '--mantine-color-anchor': STEEL.deep,
+    '--mantine-color-disabled': '#e3e7ec',
+    '--mantine-color-disabled-color': '#7d8693',
+    '--mantine-color-disabled-border': '#d3d9e0',
   },
   dark: {
     ...primary,
@@ -89,5 +120,8 @@ export const cssVariablesResolver: CSSVariablesResolver = () => ({
     '--mantine-color-default': '#151A21',
     '--mantine-color-default-border': '#2A323D',
     '--mantine-color-default-hover': '#1E2733',
+    '--mantine-color-disabled': '#232a33',
+    '--mantine-color-disabled-color': '#7a8494',
+    '--mantine-color-disabled-border': '#2a323d',
   },
 });

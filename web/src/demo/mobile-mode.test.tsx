@@ -177,6 +177,30 @@ describe('«Повна версія» / «Мобільна версія»', () =
     expect(shell).toHaveClass('ms-mobile');
   });
 
+  it('логотип у бічній панелі веде на робочий список', async () => {
+    device(NARROW_DESKTOP);
+    mockFetch({ '/api/studies/summary': summary });
+    renderUi(
+      <Routes>
+        <Route
+          path="/stats"
+          element={
+            <Layout live="live">
+              <div>статистика</div>
+            </Layout>
+          }
+        />
+        <Route path="/" element={<div>робочий список</div>} />
+      </Routes>,
+      { route: '/stats' },
+    );
+    const home = screen.getByTestId('nav-home');
+    expect(home).toHaveAttribute('href', '/');
+    expect(home).toHaveAccessibleName('MediScan: на робочий список');
+    await userEvent.click(home);
+    expect(await screen.findByText('робочий список')).toBeInTheDocument();
+  });
+
   it('десктоп: перемикача немає', async () => {
     device(NARROW_DESKTOP);
     mockFetch({ '/api/studies/summary': summary });
