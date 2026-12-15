@@ -170,6 +170,7 @@ export interface StudyDetail extends StudyListItem {
     image: { width: number; height: number };
     viewPosition: string | null;
     dicom: Record<string, unknown>;
+    heatmapClasses?: number[];
   } | null;
   summary: string | null;
   riskReason?: RiskReason | null;
@@ -250,7 +251,14 @@ export interface StudiesQuery {
 export type Role = 'doctor' | 'technician' | 'admin';
 
 export interface Me {
-  user: { id: string; login: string; roles: Role[]; mustChangePassword: boolean; locale: 'en' | 'uk' };
+  user: {
+    id: string;
+    login: string;
+    roles: Role[];
+    mustChangePassword: boolean;
+    passwordLocked?: boolean;
+    locale: 'en' | 'uk';
+  };
   csrfToken: string;
   session: { idleExpiresAt: string; absoluteExpiresAt: string; idleTimeoutSec: number; warnSec: number };
 }

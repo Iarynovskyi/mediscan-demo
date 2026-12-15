@@ -18,7 +18,7 @@ export function CriticalAlerts() {
       data-testid="critical-alerts"
       style={{
         position: 'fixed',
-        top: 'calc(var(--ms-demo-h) + 12px)',
+        top: 12,
         right: 12,
         zIndex: 400,
         display: 'flex',

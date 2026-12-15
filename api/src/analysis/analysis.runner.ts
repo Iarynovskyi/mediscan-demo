@@ -18,7 +18,6 @@ import { SettingsService } from '../settings/settings.service';
 import { OBJECT_STORAGE, type ObjectStorage } from '../storage/storage';
 import { analysisError, formatAnalysisError } from './analysis-error';
 import { HeatmapsService } from './heatmaps.service';
-import { mainFindingClass } from './main-finding';
 import { riskOf, riskPolicy, sortRank } from './risk';
 
 class Rejected extends Error {}
@@ -190,24 +189,15 @@ export class AnalysisRunner implements OnApplicationBootstrap, OnApplicationShut
       return a;
     });
     const hm = res.heatmap;
-    if (hm?.mask_png_base64) {
-      await this.heatmaps
-        .save(study.id, analysis.id, hm.class_id, hm.mask_png_base64)
-        .catch((e: Error) =>
-          this.log.warn(`${studyLabel(study.number)}: теплова карта не збережена (${e.message})`),
-        );
-    }
+    const given = hm?.mask_png_base64 ? { classId: hm.class_id, mask: hm.mask_png_base64 } : null;
+    await this.heatmaps
+      .ensureDefault(study.id, analysis.id, res.unreliable ? [] : predictions, given)
+      .catch((e: Error) =>
+        this.log.warn(`${studyLabel(study.number)}: теплова карта за замовчуванням: ${e.message}`),
+      );
     this.log.log(`${studyLabel(study.number)}: ${status}, ризик ${risk}, ${processingMs} мс`);
     await this.linker.relink(study.patientId);
     this.changes.touch(study.id);
-    const main = mainFindingClass(predictions);
-    if (hm?.mask_png_base64 && main !== null && main !== hm.class_id) {
-      void this.heatmaps
-        .keyFor(study.id, main)
-        .catch((e: Error) =>
-          this.log.warn(`${studyLabel(study.number)}: теплова карта ${main}: ${e.message}`),
-        );
-    }
   }
 
   private async fail(studyId: string, err: Error): Promise<void> {

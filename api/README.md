@@ -41,7 +41,11 @@ Vercel (web, проксі /api) ──► Render free (цей сервіс, Dock
    `analyzing` → `done` / `unreliable` / `failed`. Збій повторюється до `ANALYSIS_ATTEMPTS` разів з наростаючою паузою,
    відмова через вхідний файл не повторюється. Після рестарту дослідження в `received` / `analyzing` аналізуються знову.
 3. `InferenceClient` викликає Space `/analyze` (тайм-аут `MODEL_TIMEOUT_MS`, `MODEL_RETRIES` повтори). Маска Grad-CAM з
-   відповіді (`heatmap.mask_png_base64`) іде в B2. Маски інших станів рахуються на вимогу й теж зберігаються.
+   відповіді (`heatmap.mask_png_base64`) іде в B2. Якщо модель повернула карту не того стану, що буде виділений у картці
+   за замовчуванням (перший у видимому списку), карту цього стану рахують одразу, ще в межах аналізу. Маски інших станів
+   рахуються за кліком і кешуються в B2 на (аналіз, стан): повторний запит Space не кличе. Засіяним дослідженням без
+   карти за замовчуванням її дораховує `HeatmapsBackfill` у фоні після старту: по одному, з паузою
+   `HEATMAP_BACKFILL_PAUSE_SEC` (30 с), після 3 помилок Space поспіль зупиняється до наступного рестарту.
 4. Знімок і теплова карта: `GET /api/studies/:id/image` і `/heatmap?class=N` відповідають 302 на підписане посилання B2
    (5 хв). Бакет приватний, без підпису 401.
 5. PDF генерує pdfmake (без Chromium), копія лягає в B2 (`studies/{id}/reports/…`).
@@ -61,13 +65,24 @@ Vercel (web, проксі /api) ──► Render free (цей сервіс, Dock
 
 На першому старті (`SEED_ON_START=true`) і на кожному наступному, ідемпотентно:
 
-- користувачі `doctor` (лікар), `lab` (лаборант), `admin` (адміністратор) з паролями з `DEMO_*_PASSWORD`. Якщо пароль у
-  env змінився, він оновлюється, а сесії закриваються. Без змінної користувач не створюється;
+- користувачі `doctor` (лікар), `lab` (лаборант), `admin` (адміністратор) з паролями з `DEMO_*_PASSWORD`, лише якщо
+  такого користувача ще немає. Пароль існуючого користувача засів не чіпає, тож змінений пароль переживає рестарт. Без
+  змінної користувач не створюється;
 - 20 знімків NIH ChestX-ray14 з `seed/` (10 пацієнтів по два знімки, той самий набір, що `pnpm demo` в основному
   репозиторії). Дослідження впізнаються за `studyInstanceUid`, тож повторно не створюються. Мітки NIH (`seed/nih_truth.jsonl`)
   показуються лікарю для порівняння, якщо `DEMO_SHOW_TRUTH=true`.
 
 Окремо: `pnpm seed` (після `pnpm build`) засіває й чекає, поки все проаналізується.
+
+Повернути паролі демо-користувачів до значень з env (сесії цих користувачів закриваються):
+
+```bash
+pnpm build && node scripts/with-env.mjs node scripts/reset-demo-passwords.mjs
+```
+
+`DEMO_LOCK_PASSWORDS=true`: `doctor` і `lab` не можуть змінити свій пароль (403 `PASSWORD_CHANGE_LOCKED`, у меню
+«Недоступно в демо»), адміністратор змінює пароль будь-кому в адмін-панелі (`POST /api/users/:id/reset-password` з
+`{ password }` або без тіла для тимчасового). `false` (типово): змінювати пароль можуть усі.
 
 ## Змінні середовища
 
@@ -86,7 +101,9 @@ Vercel (web, проксі /api) ──► Render free (цей сервіс, Dock
 | `PUBLIC_URL`* | адреса фронтенду на Vercel (`https://<проєкт>.vercel.app`), не Render: перевірка Origin і `mobileUrl` у `/api/uploads/config`. Якщо вказує на сам API (`RENDER_EXTERNAL_HOSTNAME`), на старті попередження в лог |
 | `TRUST_PROXY` | `loopback`, CIDR або число проксі перед API. За Vercel → Render: `2` |
 | `COOKIE_SECURE` | `auto` (Secure у production), `true`, `false`. Cookie завжди `SameSite=Lax`, httpOnly |
-| `DEMO_DOCTOR_PASSWORD`, `DEMO_LAB_PASSWORD`, `DEMO_ADMIN_PASSWORD` | паролі демо-користувачів, ≥ 10 символів |
+| `DEMO_DOCTOR_PASSWORD`, `DEMO_LAB_PASSWORD`, `DEMO_ADMIN_PASSWORD` | паролі демо-користувачів, ≥ 10 символів (лише для створення) |
+| `DEMO_LOCK_PASSWORDS` | `false`; `true` забороняє лікарю й лаборанту змінювати свій пароль |
+| `HEATMAP_BACKFILL`, `HEATMAP_BACKFILL_PAUSE_SEC` | `true`, 30 |
 | `MAX_UPLOAD_MB`, `UPLOADS_PER_USER_HOUR`, `UPLOADS_PER_IP_HOUR`, `MAX_STUDIES`, `RETENTION_DAYS`, `CLEANUP_INTERVAL_MIN` | захист демо |
 | `SEED_ON_START`, `SEED_DIR` | `true`, `seed` |
 | `NODE_OPTIONS` | `--max-old-space-size=384` (вже в Dockerfile) |

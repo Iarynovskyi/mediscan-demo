@@ -4,6 +4,7 @@ import { APP_GUARD } from '@nestjs/core';
 import { AboutController } from './admin/about.controller';
 import { AdminController } from './admin/admin.controller';
 import { AnalysisRunner } from './analysis/analysis.runner';
+import { HeatmapsBackfill } from './analysis/heatmaps.backfill';
 import { HeatmapsService } from './analysis/heatmaps.service';
 import { LevelsBackfill } from './analysis/levels.backfill';
 import { AuditService } from './audit/audit.service';
@@ -91,6 +92,7 @@ export class CoreModule {}
     StudiesService,
     LevelsBackfill,
     PreviousBackfill,
+    HeatmapsBackfill,
     {
       provide: TrustedProxies,
       inject: [APP_CONFIG],

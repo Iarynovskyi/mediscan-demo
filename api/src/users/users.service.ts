@@ -8,6 +8,7 @@ import {
 
 import { type AuditActor, AuditService } from '../audit/audit.service';
 import { generatePassword, hashPassword, LOGIN_RE, normalizeLogin, passwordProblem } from '../auth/password';
+import { passwordLocked } from '../auth/password-lock';
 import { type Role } from '../auth/roles';
 import { SessionStore } from '../auth/session.store';
 import { APP_CONFIG, type AppConfig } from '../config/config';
@@ -95,14 +96,23 @@ export class UsersService {
     return { user: userDto(u), temporaryPassword: temporary };
   }
 
-  async resetPassword(by: AuditActor, id: string, ip: string | null): Promise<{ temporaryPassword: string }> {
+  async resetPassword(
+    by: AuditActor,
+    id: string,
+    ip: string | null,
+    password?: string,
+  ): Promise<{ temporaryPassword?: string }> {
     const u = await this.byId(id);
-    const temporaryPassword = generatePassword();
+    if (password) {
+      const problem = passwordProblem(password, u.login);
+      if (problem) throw new BadRequestException(problem);
+    }
+    const temporaryPassword = password ? undefined : generatePassword();
     await this.prisma.user.update({
       where: { id },
       data: {
-        passwordHash: await hashPassword(temporaryPassword),
-        mustChangePassword: true,
+        passwordHash: await hashPassword(password ?? temporaryPassword!),
+        mustChangePassword: !password && !passwordLocked(this.config, u.roles),
         failedLogins: 0,
         lockedUntil: null,
         passwordChangedAt: new Date(),
@@ -114,7 +124,7 @@ export class UsersService {
       user: by,
       objectType: 'user',
       objectId: id,
-      details: { login: u.login, sessionsClosed: closed, via: 'api' },
+      details: { login: u.login, sessionsClosed: closed, via: 'api', setByAdmin: Boolean(password) },
       ip,
     });
     return { temporaryPassword };

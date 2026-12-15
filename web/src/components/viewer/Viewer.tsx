@@ -1,5 +1,5 @@
 import { useTranslation } from 'react-i18next';
-import { Loader } from '@mantine/core';
+import { Button, Loader } from '@mantine/core';
 import { useEffect, useId, useRef, useState } from 'react';
 
 import { lutTables } from '../../lib/palette';
@@ -84,6 +84,11 @@ export function Viewer({ src, alt, maskSrc, maskOpacity = 0, view, onView, capti
   const [error, setError] = useState(false);
   const [readyMask, setReadyMask] = useState<string | null>(null);
   const [maskError, setMaskError] = useState<string | null>(null);
+  const [retry, setRetry] = useState(0);
+  const maskUrl = maskSrc ? (retry ? `${maskSrc}&retry=${retry}` : maskSrc) : null;
+  const maskLoading = Boolean(
+    maskUrl && nat && maskOpacity > 0 && readyMask !== maskUrl && maskError !== maskUrl,
+  );
   const [dragging, setDragging] = useState(false);
   const drag = useRef<{ x: number; y: number; panX: number; panY: number } | null>(null);
   const viewRef = useRef(view);
@@ -210,22 +215,22 @@ export function Viewer({ src, alt, maskSrc, maskOpacity = 0, view, onView, capti
             }}
             onError={() => setError(true)}
           />
-          {maskSrc && (
+          {maskUrl && (
             <img
-              key={maskSrc}
-              src={maskSrc}
+              key={maskUrl}
+              src={maskUrl}
               alt=""
               aria-hidden
               draggable={false}
               data-testid="heatmap-mask"
               onLoad={() => {
-                setReadyMask(maskSrc);
+                setReadyMask(maskUrl);
                 setMaskError(null);
               }}
-              onError={() => setMaskError(maskSrc)}
+              onError={() => setMaskError(maskUrl)}
               style={{
                 filter: `url(#${filterId})`,
-                opacity: readyMask === maskSrc ? maskOpacity : 0,
+                opacity: readyMask === maskUrl ? maskOpacity : 0,
                 transition: 'opacity 120ms',
                 pointerEvents: 'none',
               }}
@@ -259,22 +264,19 @@ export function Viewer({ src, alt, maskSrc, maskOpacity = 0, view, onView, capti
             {t('viewer.loadError')}
           </div>
         )}
-        {maskSrc && maskError === maskSrc && (
-          <span
-            data-testid="mask-error"
-            style={{
-              position: 'absolute',
-              left: 10,
-              bottom: 8,
-              fontSize: 12,
-              color: '#e0a39d',
-              background: 'rgba(11, 15, 20, 0.8)',
-              padding: '2px 8px',
-              borderRadius: 6,
-            }}
-          >
+        {maskLoading && (
+          <div className="ms-mask-state" role="status" data-testid="mask-loading">
+            <Loader size="sm" />
+            {t('viewer.maskLoading')}
+          </div>
+        )}
+        {maskUrl && maskError === maskUrl && (
+          <div className="ms-mask-state" role="alert" data-testid="mask-error">
             {t('viewer.maskError')}
-          </span>
+            <Button size="compact-sm" variant="default" onClick={() => setRetry((n) => n + 1)}>
+              {t('viewer.maskRetry')}
+            </Button>
+          </div>
         )}
         {nat && (
           <span style={{ position: 'absolute', right: 10, bottom: 8, fontSize: 12, color: '#8C96A5' }}>

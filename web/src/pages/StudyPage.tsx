@@ -1,5 +1,5 @@
 import { Alert, Button, Popover, Skeleton, Slider, Tooltip } from '@mantine/core';
-import { useCallback, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, useParams } from 'react-router';
 
@@ -13,7 +13,7 @@ import { DynamicsCard } from '../components/study/DynamicsCard';
 import { TriageCard } from '../components/study/TriageCard';
 import { clampZoom, DEFAULT_VIEW, Viewer, type ViewState } from '../components/viewer/Viewer';
 import { className, dateTimeLabel, patientLabel, sourceLabel, timeLabel, viewLabel } from '../lib/format';
-import { mainFindingClass } from '../lib/heatmap';
+import { mainFindingClass, prefetchClasses, prefetchHeatmaps } from '../lib/heatmap';
 
 export const OPACITIES = [0, 0.3, 0.6, 0.9] as const;
 
@@ -291,14 +291,22 @@ export function StudyPage() {
 
   const cls = selected === undefined && s ? defaultClass(s) : (selected ?? null);
   const selectedPred = useMemo(() => s?.analysis?.predictions.find((p) => p.id === cls), [s, cls]);
+  const studyId = s?.id;
+  const prefetch = useMemo(
+    () =>
+      s?.analysis && !s.analysis.unreliable
+        ? prefetchClasses(s.analysis.predictions, defaultClass(s), s.analysis.heatmapClasses ?? [])
+        : [],
+    [s],
+  );
+  useEffect(() => {
+    if (!studyId || modelDown || !prefetch.length) return;
+    void prefetchHeatmaps(prefetch.map((c) => heatmapUrl(studyId, c)));
+  }, [studyId, modelDown, prefetch.join(',')]); // eslint-disable-line react-hooks/exhaustive-deps
 
   if (isLoading) {
     return (
-      <div
-        style={{ display: 'flex', height: 'calc(100vh - var(--ms-demo-h))' }}
-        aria-busy="true"
-        aria-label={t('loading')}
-      >
+      <div style={{ display: 'flex', height: '100vh' }} aria-busy="true" aria-label={t('loading')}>
         <div style={{ flex: 1, padding: 16, display: 'flex', flexDirection: 'column', gap: 12 }}>
           <Skeleton height={36} width="50%" />
           <Skeleton height={36} />
@@ -334,7 +342,8 @@ export function StudyPage() {
     );
   }
 
-  const hasMask = Boolean(s.analysis) && cls !== null && !modelDown;
+  const hasMask =
+    Boolean(s.analysis) && cls !== null && (!modelDown || Boolean(s.analysis?.heatmapClasses?.includes(cls)));
   const canCompare = Boolean(s.previous);
   const showCompare = compare && canCompare;
 
@@ -494,7 +503,7 @@ export function StudyPage() {
             }}
           >
             <span style={{ color: 'var(--ms-muted)' }}>{t('heatmap.label')}</span>
-            {modelDown ? (
+            {modelDown && !hasMask ? (
               <span style={{ fontWeight: 600, color: 'var(--ms-high-fg)' }} data-testid="heatmap-unavailable">
                 {t('heatmap.modelDown')}
               </span>

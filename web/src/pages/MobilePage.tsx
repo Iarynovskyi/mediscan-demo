@@ -231,7 +231,7 @@ export function MobilePage() {
         width: '100%',
         minWidth: 0,
         margin: '0 auto',
-        minHeight: 'calc(100vh - var(--ms-demo-h))',
+        minHeight: '100vh',
         overflowWrap: 'anywhere',
         boxSizing: 'border-box',
         padding: '24px 20px',

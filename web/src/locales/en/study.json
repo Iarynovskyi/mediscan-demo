@@ -217,7 +217,9 @@
     "altHeatmap": "Image {{number}}, heatmap: {{name}}",
     "aria": "{{alt}}. Keys: + and - zoom, arrows pan, 0 resets, I inverts",
     "loadError": "Could not load the image",
-    "maskError": "Heatmap unavailable"
+    "maskError": "Could not build the map",
+    "maskLoading": "Building the map…",
+    "maskRetry": "Try again"
   },
   "heatmap": {
     "label": "Heatmap:",

@@ -266,6 +266,7 @@ export class StudiesService {
       : null;
     const prev = linked && comparableAsPrevious(linked) ? linked : null;
     const preds = (a?.predictions ?? []) as unknown as Prediction[];
+    const heatmapClasses = a ? await this.heatmaps.classesFor(a.id) : [];
     const info = a ? await this.inference.modelInfo().catch(() => null) : null;
     const accuracy = info?.accuracy ?? null;
     const policy = riskPolicy(this.config);
@@ -310,6 +311,7 @@ export class StudiesService {
             image: { width: a.imageWidth, height: a.imageHeight },
             viewPosition: a.viewPosition,
             dicom: null,
+            heatmapClasses,
           }
         : null,
       riskReason:

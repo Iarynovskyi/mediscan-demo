@@ -199,7 +199,8 @@
       "HEATMAP_UNAVAILABLE": "Heatmap temporarily unavailable",
       "UPLOAD_PATIENT_REQUIRED": "Enter the patient: number P-0042 or full name",
       "UPLOAD_BAD_BIRTH_YEAR": "Birth year between 1900 and {{max}}",
-      "UPLOAD_BAD_STUDY_DATE": "Invalid image date: it cannot be in the future or before the birth year"
+      "UPLOAD_BAD_STUDY_DATE": "Invalid image date: it cannot be in the future or before the birth year",
+      "PASSWORD_CHANGE_LOCKED": "Password change is unavailable in the demo. Ask the administrator."
     }
   },
   "actions": {
@@ -237,7 +238,8 @@
     "admin": "Administration",
     "changePassword": "Change password",
     "sent": "Sent",
-    "home": "MediScan: go to the worklist"
+    "home": "MediScan: go to the worklist",
+    "passwordLocked": "unavailable in the demo"
   },
   "alerts": {
     "toggle": "Critical-case alert",

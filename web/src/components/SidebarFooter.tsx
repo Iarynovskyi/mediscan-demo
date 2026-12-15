@@ -216,16 +216,22 @@ function UserMenu() {
             </div>
           )}
           <div className="ms-menu-sep" />
-          <button
-            type="button"
-            className="ms-menu-item"
-            onClick={() => {
-              setOpened(false);
-              navigate('/change-password');
-            }}
-          >
-            {t('menu.changePassword')}
-          </button>
+          {me?.user.passwordLocked ? (
+            <span className="ms-menu-item ms-menu-note" data-testid="password-locked">
+              {t('menu.changePassword')}: {t('menu.passwordLocked')}
+            </span>
+          ) : (
+            <button
+              type="button"
+              className="ms-menu-item"
+              onClick={() => {
+                setOpened(false);
+                navigate('/change-password');
+              }}
+            >
+              {t('menu.changePassword')}
+            </button>
+          )}
           <button
             type="button"
             className="ms-menu-item ms-menu-danger"

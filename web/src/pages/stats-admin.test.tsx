@@ -362,6 +362,25 @@ describe('адміністрування', () => {
     expect(await screen.findByTestId('users-error')).toHaveTextContent('останній активний адміністратор');
   });
 
+  it('адміністратор встановлює пароль будь-якому користувачу', async () => {
+    const user = userEvent.setup();
+    const fn = renderAdmin({
+      'POST /api/users/d/reset-password': () => ({ status: 200, body: {} }),
+    });
+    await screen.findAllByTestId('user-row');
+    await user.click(screen.getByRole('button', { name: 'Дії: radiolog1' }));
+    await user.click(await screen.findByText('Встановити пароль…'));
+    const dialog = await screen.findByRole('dialog', { name: 'Новий пароль для radiolog1' });
+    const save = within(dialog).getByRole('button', { name: 'Зберегти' });
+    expect(save).toBeDisabled();
+    await user.type(within(dialog).getByLabelText('Новий пароль'), 'пароль від адміна');
+    await user.click(save);
+    expect(await screen.findByText('Пароль для radiolog1 змінено.')).toBeInTheDocument();
+    const [, init] = calls(fn, 'POST', '/api/users/d/reset-password')[0];
+    expect(JSON.parse(String((init as RequestInit).body))).toEqual({ password: 'пароль від адміна' });
+    expect(screen.queryByTestId('temp-password')).not.toBeInTheDocument();
+  });
+
   it('журнал: дії українською, фільтри йдуть у запит і в CSV, пагінація', async () => {
     const user = userEvent.setup();
     const fn = renderAdmin();

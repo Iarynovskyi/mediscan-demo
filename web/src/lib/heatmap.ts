@@ -29,3 +29,36 @@ export function mainFindingClass(preds: readonly Prediction[]): number | null {
     visibleConditions(preds).find((p) => p.name_en !== 'No Finding' && levelOf(p) !== 'unlikely')?.id ?? null
   );
 }
+
+export const PREFETCH_COUNT = 3;
+
+export function prefetchClasses(
+  preds: readonly Prediction[],
+  selected: number | null,
+  ready: readonly number[],
+) {
+  const have = new Set(ready);
+  return visibleConditions(preds)
+    .filter((p) => p.name_en !== 'No Finding' && p.id !== selected)
+    .slice(0, PREFETCH_COUNT)
+    .map((p) => p.id)
+    .filter((id) => !have.has(id));
+}
+
+const requested = new Set<string>();
+
+function load(url: string): Promise<void> {
+  return new Promise((resolve) => {
+    const img = new Image();
+    img.onload = img.onerror = () => resolve();
+    img.src = url;
+  });
+}
+
+export async function prefetchHeatmaps(urls: readonly string[]): Promise<void> {
+  for (const url of urls) {
+    if (requested.has(url)) continue;
+    requested.add(url);
+    await load(url);
+  }
+}

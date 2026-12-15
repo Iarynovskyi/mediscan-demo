@@ -7,6 +7,7 @@ import {
   Group,
   Menu,
   Modal,
+  PasswordInput,
   Skeleton,
   Table,
   TextInput,
@@ -96,6 +97,8 @@ export function UsersSection() {
   const [creating, setCreating] = useState<{ login: string; roles: Role[] } | null>(null);
   const [editing, setEditing] = useState<{ user: AdminUser; roles: Role[] } | null>(null);
   const [secret, setSecret] = useState<{ login: string; password: string } | null>(null);
+  const [setting, setSetting] = useState<{ user: AdminUser; password: string } | null>(null);
+  const [done, setDone] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
   const act = async (fn: () => Promise<unknown>) => {
@@ -130,6 +133,11 @@ export function UsersSection() {
           data-testid="users-error"
         >
           {error}
+        </Alert>
+      )}
+      {done && (
+        <Alert color="green" variant="light" withCloseButton onClose={() => setDone(null)} role="status">
+          {done}
         </Alert>
       )}
       {isLoading ? (
@@ -195,6 +203,9 @@ export function UsersSection() {
                             }
                           >
                             {t('users.resetPassword')}
+                          </Menu.Item>
+                          <Menu.Item onClick={() => setSetting({ user: u, password: '' })}>
+                            {t('users.setPassword')}
                           </Menu.Item>
                           {u.isActive ? (
                             <Menu.Item
@@ -295,6 +306,46 @@ export function UsersSection() {
               </Button>
             </Group>
           </div>
+        )}
+      </Modal>
+      <Modal
+        opened={Boolean(setting)}
+        onClose={() => setSetting(null)}
+        title={t('users.setPasswordFor', { login: setting?.user.login ?? '' })}
+        centered
+      >
+        {setting && (
+          <form
+            style={{ display: 'flex', flexDirection: 'column', gap: 12 }}
+            onSubmit={(e) => {
+              e.preventDefault();
+              void act(() =>
+                send('POST', `/api/users/${setting.user.id}/reset-password`, { password: setting.password }),
+              ).then((ok) => {
+                if (!ok) return;
+                setDone(t('users.passwordSet', { login: setting.user.login }));
+                setSetting(null);
+              });
+            }}
+          >
+            <PasswordInput
+              label={t('users.newPassword')}
+              description={t('auth:password.newHint', { min: 10 })}
+              value={setting.password}
+              onChange={(e) => setSetting({ ...setting, password: e.currentTarget.value })}
+              autoComplete="new-password"
+              data-autofocus
+            />
+            <span style={{ color: 'var(--ms-muted)', fontSize: 13 }}>{t('users.setPasswordNote')}</span>
+            <Group justify="flex-end">
+              <Button variant="default" onClick={() => setSetting(null)}>
+                {t('common:actions.cancel')}
+              </Button>
+              <Button type="submit" loading={busy} disabled={setting.password.length < 10}>
+                {t('common:actions.save')}
+              </Button>
+            </Group>
+          </form>
         )}
       </Modal>
       {secret && <PasswordOnce {...secret} onClose={() => setSecret(null)} />}

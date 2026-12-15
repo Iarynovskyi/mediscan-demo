@@ -28,6 +28,18 @@ export function ChangePasswordPage() {
   const [busy, setBusy] = useState(false);
   const forced = Boolean(me?.user.mustChangePassword);
 
+  if (me?.user.passwordLocked) {
+    return (
+      <div style={{ padding: 28, display: 'flex', flexDirection: 'column', gap: 12 }}>
+        <h1 style={{ margin: 0, fontSize: 20 }}>{t('password.title')}</h1>
+        <span data-testid="password-locked" style={{ color: 'var(--ms-muted)' }}>
+          {t('password.locked')}
+        </span>
+        <Link to="/">{t('common:notFound.toWorklist')}</Link>
+      </div>
+    );
+  }
+
   const onSubmit = async (e: FormEvent) => {
     e.preventDefault();
     const problem = newPasswordProblem(form.next, form.repeat, me?.user.login ?? '');
@@ -50,7 +62,7 @@ export function ChangePasswordPage() {
   return (
     <div
       style={{
-        minHeight: 'calc(100vh - var(--ms-demo-h))',
+        minHeight: '100vh',
         display: 'flex',
         alignItems: 'center',
         justifyContent: 'center',

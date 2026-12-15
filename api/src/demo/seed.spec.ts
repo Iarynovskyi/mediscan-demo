@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
-import { DEMO_USERS } from './seed.service';
+import { DEMO_USERS } from './demo-users';
 import { nihPatient, planSeed } from './seed';
 import { parseTruthFile } from './nih-truth';
 

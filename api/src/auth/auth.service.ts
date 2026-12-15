@@ -2,6 +2,7 @@ import { createHash } from 'node:crypto';
 
 import {
   BadRequestException,
+  ForbiddenException,
   HttpException,
   HttpStatus,
   Inject,
@@ -14,6 +15,7 @@ import { APP_CONFIG, type AppConfig } from '../config/config';
 import { PrismaService } from '../prisma/prisma.service';
 import { Counters } from '../common/counters';
 import { hashPassword, LOGIN_RE, normalizeLogin, passwordProblem, verifyPassword } from './password';
+import { passwordLocked } from './password-lock';
 import { DEFAULT_LANG, isLang, type Lang } from '../i18n/messages';
 import { type Role } from './roles';
 import { type Session, SessionStore } from './session.store';
@@ -40,7 +42,14 @@ export function ipLimitedMessage(ms: number) {
 }
 
 export interface MeDto {
-  user: { id: string; login: string; roles: Role[]; mustChangePassword: boolean; locale: Lang };
+  user: {
+    id: string;
+    login: string;
+    roles: Role[];
+    mustChangePassword: boolean;
+    passwordLocked: boolean;
+    locale: Lang;
+  };
   csrfToken: string;
   session: { idleExpiresAt: string; absoluteExpiresAt: string; idleTimeoutSec: number; warnSec: number };
 }
@@ -62,6 +71,7 @@ export class AuthService {
         login: s.login,
         roles: s.roles,
         mustChangePassword: s.mustChangePassword,
+        passwordLocked: passwordLocked(this.config, s.roles),
         locale: s.locale ?? DEFAULT_LANG,
       },
       csrfToken: s.csrf,
@@ -207,7 +217,7 @@ export class AuthService {
       id: user.id,
       login: user.login,
       roles: user.roles,
-      mustChangePassword: user.mustChangePassword,
+      mustChangePassword: user.mustChangePassword && !passwordLocked(this.config, user.roles),
       locale: isLang(user.locale) ? user.locale : DEFAULT_LANG,
       ip,
     });
@@ -238,6 +248,11 @@ export class AuthService {
     const user = await this.prisma.user.findUnique({ where: { id: s.userId } });
     if (!user || !user.isActive)
       throw new UnauthorizedException(apiError('UNAUTHENTICATED', 'Sign in required'));
+    if (passwordLocked(this.config, user.roles)) {
+      throw new ForbiddenException(
+        apiError('PASSWORD_CHANGE_LOCKED', 'Password change is disabled in the demo, ask the administrator'),
+      );
+    }
     if (!(await verifyPassword(user.passwordHash, current))) {
       throw new BadRequestException(apiError('PASSWORD_CURRENT_WRONG', 'The current password is wrong'));
     }

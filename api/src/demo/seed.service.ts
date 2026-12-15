@@ -4,23 +4,17 @@ import { join, resolve } from 'node:path';
 import { Inject, Injectable, Logger, type OnApplicationBootstrap } from '@nestjs/common';
 
 import { AnalysisRunner } from '../analysis/analysis.runner';
-import { hashPassword, verifyPassword } from '../auth/password';
-import type { Role } from '../auth/roles';
+import { hashPassword } from '../auth/password';
 import { APP_CONFIG, type AppConfig } from '../config/config';
 import { patientIdHash } from '../patients/pseudonym';
 import { PrismaService } from '../prisma/prisma.service';
 import { IntakeService } from '../studies/intake.service';
+import { DEMO_USERS } from './demo-users';
 import { parseTruthFile } from './nih-truth';
 import { planSeed } from './seed';
 
-export const DEMO_USERS: { login: string; roles: Role[]; env: keyof AppConfig }[] = [
-  { login: 'doctor', roles: ['doctor'], env: 'DEMO_DOCTOR_PASSWORD' },
-  { login: 'lab', roles: ['technician'], env: 'DEMO_LAB_PASSWORD' },
-  { login: 'admin', roles: ['admin'], env: 'DEMO_ADMIN_PASSWORD' },
-];
-
 export interface SeedReport {
-  users: { created: number; updated: number; skipped: string[] };
+  users: { created: number; skipped: string[] };
   studies: { created: number; existing: number };
   ms: number;
 }
@@ -52,9 +46,9 @@ export class SeedService implements OnApplicationBootstrap {
     const users = await this.users();
     const studies = await this.studies();
     const report = { users, studies, ms: Math.round(performance.now() - t0) };
-    if (users.created || users.updated || studies.created) {
+    if (users.created || studies.created) {
       this.log.log(
-        `Засів: користувачі +${users.created} (оновлено ${users.updated}), знімки +${studies.created} ` +
+        `Засів: користувачі +${users.created}, знімки +${studies.created} ` +
           `(уже були ${studies.existing}), ${report.ms} мс`,
       );
     }
@@ -63,35 +57,26 @@ export class SeedService implements OnApplicationBootstrap {
   }
 
   private async users(): Promise<SeedReport['users']> {
-    const out = { created: 0, updated: 0, skipped: [] as string[] };
+    const out = { created: 0, skipped: [] as string[] };
     for (const u of DEMO_USERS) {
-      const password = this.config[u.env] as string | undefined;
+      const password = this.config[u.env];
       if (!password) {
         out.skipped.push(u.login);
         continue;
       }
-      const existing = await this.prisma.user.findUnique({ where: { login: u.login } });
-      if (!existing) {
-        const created = await this.prisma.user.create({
-          data: { login: u.login, roles: u.roles, passwordHash: await hashPassword(password) },
-        });
-        await this.prisma.auditLog.create({
-          data: {
-            action: 'user_created',
-            objectType: 'user',
-            objectId: created.id,
-            details: { login: u.login, roles: u.roles, via: 'seed' },
-          },
-        });
-        out.created++;
-      } else if (!(await verifyPassword(existing.passwordHash, password))) {
-        await this.prisma.user.update({
-          where: { id: existing.id },
-          data: { passwordHash: await hashPassword(password), passwordChangedAt: new Date() },
-        });
-        await this.prisma.session.deleteMany({ where: { userId: existing.id } });
-        out.updated++;
-      }
+      if (await this.prisma.user.findUnique({ where: { login: u.login } })) continue;
+      const created = await this.prisma.user.create({
+        data: { login: u.login, roles: u.roles, passwordHash: await hashPassword(password) },
+      });
+      await this.prisma.auditLog.create({
+        data: {
+          action: 'user_created',
+          objectType: 'user',
+          objectId: created.id,
+          details: { login: u.login, roles: u.roles, via: 'seed' },
+        },
+      });
+      out.created++;
     }
     return out;
   }

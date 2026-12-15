@@ -47,3 +47,5 @@ services:
         sync: false
       - key: DEMO_ADMIN_PASSWORD
         sync: false
+      - key: DEMO_LOCK_PASSWORDS
+        value: 'false'

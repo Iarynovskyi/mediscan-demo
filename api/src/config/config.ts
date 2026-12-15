@@ -52,6 +52,8 @@ export const envSchema = z.object({
   MODEL_RETRIES: z.coerce.number().int().min(0).max(5).default(2),
 
   ANALYSIS_CONCURRENCY: z.coerce.number().int().min(1).max(4).default(1),
+  HEATMAP_BACKFILL: flag(true),
+  HEATMAP_BACKFILL_PAUSE_SEC: z.coerce.number().min(0).default(30),
   ANALYSIS_ATTEMPTS: z.coerce.number().int().min(1).default(3),
   ANALYSIS_BACKOFF_MS: z.coerce.number().int().min(0).default(5000),
 
@@ -82,6 +84,7 @@ export const envSchema = z.object({
   DEMO_DOCTOR_PASSWORD: password,
   DEMO_LAB_PASSWORD: password,
   DEMO_ADMIN_PASSWORD: password,
+  DEMO_LOCK_PASSWORDS: flag(false),
 
   CRITICAL_CLASSES: list('Pneumothorax,Pleural Effusion,Edema'),
   HIGH_RISK_PROBABILITY: z.coerce.number().gt(0).lte(1).default(0.7),

@@ -59,6 +59,16 @@ export class CreateUserDto {
   password?: string;
 }
 
+export class ResetPasswordDto {
+  @ApiPropertyOptional({
+    description: 'новий пароль; якщо не задано, згенерується тимчасовий (показується один раз)',
+  })
+  @IsOptional()
+  @IsString()
+  @MaxLength(PASSWORD_MAX)
+  password?: string;
+}
+
 const AUDIT_ACTIONS = Object.values(AuditActionEnum) as AuditAction[];
 
 export class RolesDto {
@@ -166,10 +176,16 @@ export class UsersController {
   @Post('users/:id/reset-password')
   @HttpCode(200)
   @ApiOperation({
-    summary: 'Скинути пароль: тимчасовий (показується один раз), сесії користувача закриваються',
+    summary:
+      'Змінити пароль користувача: заданий адміністратором або тимчасовий, сесії користувача закриваються',
   })
-  resetPassword(@CurrentSession() s: Session, @Param('id', ParseUUIDPipe) id: string, @Req() req: Request) {
-    return this.users.resetPassword(actor(s), id, ip(req));
+  resetPassword(
+    @CurrentSession() s: Session,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() dto: ResetPasswordDto,
+    @Req() req: Request,
+  ) {
+    return this.users.resetPassword(actor(s), id, ip(req), dto?.password || undefined);
   }
 
   @Post('users/:id/disable')

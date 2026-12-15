@@ -107,7 +107,12 @@
     "create": "Create",
     "rolesFor": "Roles: {{login}}",
     "rolesNote": "After the change the user’s open sessions are closed, the new permissions apply from the next sign-in.",
-    "rolesSelf": " This is your account: you will be signed out."
+    "rolesSelf": " This is your account: you will be signed out.",
+    "setPassword": "Set password…",
+    "setPasswordFor": "New password for {{login}}",
+    "newPassword": "New password",
+    "setPasswordNote": "The user’s open sessions will be closed.",
+    "passwordSet": "The password for {{login}} was changed."
   },
   "audit": {
     "act": {

@@ -222,6 +222,8 @@ export class AnalysisDto {
   @ApiPropertyOptional({ description: 'ViewPosition проаналізованої серії' })
   viewPosition!: string | null;
   @ApiProperty({ description: 'як DICOM перетворено у 8 біт' }) dicom!: unknown;
+  @ApiProperty({ description: 'стани, для яких теплова карта вже збережена', type: [Number] })
+  heatmapClasses!: number[];
 }
 
 export class NewImagesDto {

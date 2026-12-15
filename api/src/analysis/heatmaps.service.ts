@@ -1,9 +1,11 @@
 import { Inject, Injectable, Logger } from '@nestjs/common';
 
+import type { Prediction } from '../common/types';
 import { PrismaService } from '../prisma/prisma.service';
 import { InferenceClient, InferenceError } from '../inference/inference.client';
 import { keys, OBJECT_STORAGE, type ObjectStorage } from '../storage/storage';
 import { StoredObjects } from '../storage/stored-objects';
+import { mainFindingClass } from './main-finding';
 
 @Injectable()
 export class HeatmapsService {
@@ -26,6 +28,23 @@ export class HeatmapsService {
       update: { objectId: obj.id },
     });
     return key;
+  }
+
+  async ensureDefault(
+    studyId: string,
+    analysisId: string,
+    predictions: readonly Prediction[],
+    given?: { classId: number; mask: string } | null,
+  ): Promise<number | null> {
+    if (given) await this.save(studyId, analysisId, given.classId, given.mask);
+    const main = mainFindingClass(predictions);
+    if (main !== null && main !== given?.classId) await this.keyFor(studyId, main);
+    return main;
+  }
+
+  async classesFor(analysisId: string): Promise<number[]> {
+    const rows = await this.prisma.heatmap.findMany({ where: { analysisId }, select: { classId: true } });
+    return rows.map((r) => r.classId).sort((a, b) => a - b);
   }
 
   async keyFor(studyId: string, classId: number): Promise<string | null> {
