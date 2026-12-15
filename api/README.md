@@ -1,0 +1,150 @@
+# MediScan API: хмарне демо
+
+Копія `apps/api` основного репозиторію, перенесена в безкоштовну хмару. Логіка для користувача та сама: ролі, робочий
+список і сортування за ризиком, рівні та ієрархія станів, картка, оцінки «згоден / не згоден», висновок і підтвердження,
+PDF (зокрема PDF системи), динаміка, статистика, журнал дій, uk / en, мобільне завантаження. Swagger: `/api/docs`.
+
+Не є медичним виробом: рішення приймає лікар.
+
+## Архітектура
+
+```
+Vercel (web, проксі /api) ──► Render free (цей сервіс, Docker, 512 МБ)
+                                 ├─► Neon Postgres   дані, сесії, лічильники лімітів
+                                 ├─► Backblaze B2    знімки, теплові карти, PDF (приватний бакет)
+                                 └─► HF Space        модель run_062 (Gradio, ZeroGPU, /analyze)
+```
+
+| У лікарні (основний репозиторій) | У демо |
+|---|---|
+| Orthanc, DICOM, DICOMweb, повернення результатів у PACS | `StorageService` поверх S3 (B2): інтерфейс `ObjectStorage` у `storage/storage.ts` |
+| Redis + BullMQ | черга в процесі (`analysis/analysis.runner.ts`), стан у Postgres |
+| SSE `/api/events` | опитування `GET /api/changes?since=` кожні 3 с |
+| сесії й лічильники в Redis | таблиці `sessions` і `rate_counters` |
+| inference-сервіс `/v1/analyze` | HF Space через `@gradio/client`, відповідь у тих самих структурах |
+
+### Потік
+
+1. `POST /api/uploads` (лише PNG / JPEG до 10 МБ, тип за вмістом): знімок іде в B2 (`studies/{id}/image.png|jpg`), у БД
+   лише ключ, розмір, sha256 і тип. Одне завантаження дає одне дослідження.
+2. `AnalysisRunner` одразу ставить його в чергу (паралельність `ANALYSIS_CONCURRENCY`, 1–4). Статуси ті самі: `received` →
+   `analyzing` → `done` / `unreliable` / `failed`. Збій повторюється до `ANALYSIS_ATTEMPTS` разів з наростаючою паузою,
+   відмова через вхідний файл не повторюється. Після рестарту дослідження в `received` / `analyzing` аналізуються знову.
+3. `InferenceClient` викликає Space `/analyze` (тайм-аут `MODEL_TIMEOUT_MS`, `MODEL_RETRIES` повтори). Маска Grad-CAM з
+   відповіді (`heatmap.mask_png_base64`) іде в B2. Маски інших станів рахуються на вимогу й теж зберігаються.
+4. Знімок і теплова карта: `GET /api/studies/:id/image` і `/heatmap?class=N` відповідають 302 на підписане посилання B2
+   (5 хв). Бакет приватний, без підпису 401.
+5. PDF генерує pdfmake (без Chromium), копія лягає в B2 (`studies/{id}/reports/…`).
+6. Фронтенд опитує `GET /api/changes?since=<now з минулої відповіді>`. Відповідь: змінені дослідження (статус, ризик, `critical`
+   для сигналу лікарю) і `removed`, якщо дослідження видалялись.
+7. `GET /api/health` швидкий, без БД (для Render). `GET /api/health/deep` будить Space і перевіряє БД і B2.
+
+### Захист демо
+
+- файл ≤ `MAX_UPLOAD_MB` (10), лише PNG / JPEG, ≤ 5 файлів за запит;
+- ліміт на годину: `UPLOADS_PER_USER_HOUR` (20) на користувача, `UPLOADS_PER_IP_HOUR` (40) на IP, 429 `UPLOAD_RATE_LIMITED`;
+- усього досліджень ≤ `MAX_STUDIES` (300), 429 `DEMO_FULL`;
+- завантажені дослідження (не засів) видаляються разом з об'єктами B2 через `RETENTION_DAYS` (7) днів, у журналі
+  `study_expired`.
+
+### Засів
+
+На першому старті (`SEED_ON_START=true`) і на кожному наступному, ідемпотентно:
+
+- користувачі `doctor` (лікар), `lab` (лаборант), `admin` (адміністратор) з паролями з `DEMO_*_PASSWORD`. Якщо пароль у
+  env змінився, він оновлюється, а сесії закриваються. Без змінної користувач не створюється;
+- 20 знімків NIH ChestX-ray14 з `seed/` (10 пацієнтів по два знімки, той самий набір, що `pnpm demo` в основному
+  репозиторії). Дослідження впізнаються за `studyInstanceUid`, тож повторно не створюються. Мітки NIH (`seed/nih_truth.jsonl`)
+  показуються лікарю для порівняння, якщо `DEMO_SHOW_TRUTH=true`.
+
+Окремо: `pnpm seed` (після `pnpm build`) засіває й чекає, поки все проаналізується.
+
+## Змінні середовища
+
+Повний список: `.env.example`. Обов'язкові позначено *.
+
+| Змінна | Що це |
+|---|---|
+| `DATABASE_URL`* | Neon, pooled-рядок (хост з `-pooler`), для застосунку |
+| `DIRECT_URL` | Neon, прямий рядок, для `prisma migrate deploy`; без нього береться `DATABASE_URL` |
+| `PATIENT_ID_SECRET`* | ключ HMAC для псевдонімів пацієнтів (32+ байти, напр. `openssl rand -hex 32`) |
+| `S3_ENDPOINT`*, `S3_REGION`*, `S3_BUCKET`*, `S3_ACCESS_KEY_ID`*, `S3_SECRET_ACCESS_KEY`* | B2 S3 API, ключ лише на цей бакет |
+| `SIGNED_URL_TTL_SEC` | строк підписаних посилань, 300 |
+| `HF_SPACE`*, `HF_TOKEN`* | `owner/name` Space і токен з доступом на читання (Space приватний) |
+| `MODEL_TIMEOUT_MS`, `MODEL_RETRIES` | 120000, 2 |
+| `ANALYSIS_CONCURRENCY`, `ANALYSIS_ATTEMPTS`, `ANALYSIS_BACKOFF_MS` | 1, 3, 5000 |
+| `PUBLIC_URL`* | адреса фронтенду на Vercel (для QR мобільного завантаження) |
+| `TRUST_PROXY` | `loopback`, CIDR або число проксі перед API. За Vercel → Render: `2` |
+| `COOKIE_SECURE` | `auto` (Secure у production), `true`, `false`. Cookie завжди `SameSite=Lax`, httpOnly |
+| `DEMO_DOCTOR_PASSWORD`, `DEMO_LAB_PASSWORD`, `DEMO_ADMIN_PASSWORD` | паролі демо-користувачів, ≥ 10 символів |
+| `MAX_UPLOAD_MB`, `UPLOADS_PER_USER_HOUR`, `UPLOADS_PER_IP_HOUR`, `MAX_STUDIES`, `RETENTION_DAYS`, `CLEANUP_INTERVAL_MIN` | захист демо |
+| `SEED_ON_START`, `SEED_DIR` | `true`, `seed` |
+| `NODE_OPTIONS` | `--max-old-space-size=384` (вже в Dockerfile) |
+
+Решта (сесії, вхід, `CRITICAL_CLASSES`, `HIGH_RISK_PROBABILITY`) з тими самими значеннями, що в основному репозиторії.
+
+## Локально
+
+Node ≥ 22.18, pnpm 12. Секрети читаються з `~/mediscan-demo.env` (або `$MEDISCAN_ENV_FILE`) скриптом `scripts/with-env.mjs`,
+без `source`.
+
+```bash
+pnpm install
+```
+
+```bash
+node scripts/with-env.mjs npx prisma migrate deploy
+```
+
+```bash
+pnpm build && PORT=3300 node scripts/with-env.mjs node dist/main.js
+```
+
+```bash
+node scripts/with-env.mjs node scripts/smoke.mjs http://localhost:3300
+```
+
+`smoke.mjs` проходить увесь шлях: health, вхід трьома ролями, завантаження, аналіз через опитування, картка, підписані
+посилання, теплова карта, обидва PDF, підтвердження, журнал, статистика. `SMOKE_BURST=1` додає пакет з 5 файлів.
+
+Docker з обмеженням Render:
+
+```bash
+docker build -t mediscan-demo-api .
+```
+
+```bash
+docker run --rm --memory=512m -p 3300:10000 --env-file <файл без лапок> -e PUBLIC_URL=http://localhost:3300 mediscan-demo-api
+```
+
+Тести: `pnpm test` (jest), `pnpm lint` (eslint + tsc).
+
+## Деплой на Render
+
+1. Neon: створіть проєкт (регіон Frankfurt), візьміть pooled і direct рядки підключення. Міграції застосовує сам контейнер
+   під час старту (`prisma migrate deploy`), окремий крок не потрібен.
+2. B2: приватний бакет, Application Key лише на нього (Read and Write). Endpoint виду `https://s3.<region>.backblazeb2.com`,
+   region: частина `<region>`.
+3. HF Space `mediscan-inference` має бути розгорнутий з версією, що повертає `heatmap.mask_png_base64`. Токен: fine-grained,
+   read на цей Space.
+4. Render → New → Blueprint, репозиторій `mediscan-demo`, шлях до blueprint: `api/render.yaml`. Сервіс: Docker, free,
+   Frankfurt, `healthCheckPath: /api/health`. Якщо Render не знайде Dockerfile, перевірте в налаштуваннях сервісу, що
+   Root Directory = `api`, а Dockerfile Path = `./Dockerfile`.
+5. Задайте змінні з `sync: false` (Render попросить їх під час створення): усі з * вище, `DIRECT_URL` і три паролі.
+6. Перший деплой: міграції, засів 20 знімків (кілька секунд) і їх аналіз у фоні (~10–30 с на знімок через ZeroGPU, разом
+   4–6 хв). Перевірка: `https://<service>.onrender.com/api/health/deep`.
+7. Vercel: проксі `/api/*` → `https://<service>.onrender.com/api/*` (rewrites), щоб cookie були first-party. `PUBLIC_URL`
+   на Render = адреса Vercel.
+
+Free-сервіс засинає після 15 хв без запитів. Перший запит його будить (~30–60 с), незавершені аналізи підхоплюються після
+старту. Space на ZeroGPU теж може спати: `/api/health/deep` будить обидва.
+
+## Що змінити у фронтенді (`apps/web`)
+
+- `EventSource('/api/events')` замінити на опитування `GET /api/changes?since=` кожні 3 с. Події `study.*` відповідають
+  елементам `changes`, сигнал лікарю дає поле `critical`, а `removed: true` означає, що список треба перезавантажити.
+- `/image`, `/heatmap`, `/uploads/:id/image` відповідають 302 на B2. `<img src>` і `fetch` ідуть за редиректом самі; для
+  накладання маски на canvas у B2 потрібен CORS на `GET` з домену Vercel.
+- Знімок віддається як завантажений (PNG / JPEG), а не 8-бітний PNG після обробки.
+- Прибрати OHIF, PACS і DICOM з інтерфейсу; `pacsExports` завжди `[]`.
+- 429 при завантаженні: коди `UPLOAD_RATE_LIMITED` (`params.max`, `params.left`) і `DEMO_FULL`.

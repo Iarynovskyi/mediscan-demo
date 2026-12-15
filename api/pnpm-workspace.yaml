@@ -1,0 +1,9 @@
+allowBuilds:
+  '@parcel/watcher': false
+  '@prisma/engines': false
+  '@scarf/scarf': false
+  msgpackr-extract: false
+  prisma: false
+minimumReleaseAge: 1440
+minimumReleaseAgeExclude:
+  - prettier@3.10.0

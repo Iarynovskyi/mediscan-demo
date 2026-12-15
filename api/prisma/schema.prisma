@@ -1,0 +1,337 @@
+generator client {
+  provider               = "prisma-client"
+  output                 = "../src/generated/prisma"
+  moduleFormat           = "cjs"
+  importFileExtension    = ""
+  generatedFileExtension = "ts"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum StudyStatus {
+  received
+  analyzing
+  done
+  unreliable
+  failed
+  reviewed
+}
+
+enum StudySource {
+  seed
+  manual
+}
+
+enum Risk {
+  high
+  mid
+  low
+}
+
+model StoredObject {
+  id          String   @id @default(uuid()) @db.Uuid
+  key         String   @unique
+  sizeBytes   Int      @map("size_bytes")
+  sha256      String
+  contentType String   @map("content_type")
+  createdAt   DateTime @default(now()) @map("created_at")
+  studyImage  Study?   @relation("StudyImage")
+  heatmaps    Heatmap[]
+  reports     ReportFile[]
+
+  @@map("stored_objects")
+}
+
+model Patient {
+  id        String   @id @default(uuid()) @db.Uuid
+  code      String   @unique @default(dbgenerated("'П-' || lpad(nextval('patient_code_seq')::text, 4, '0')"))
+  idHash    String   @unique @map("id_hash")
+  opaqueId  String?  @unique @map("opaque_id")
+  createdAt DateTime @default(now()) @map("created_at")
+  studies   Study[]
+  uploads   Upload[]
+
+  @@map("patients")
+}
+
+model Study {
+  id               String        @id @default(uuid()) @db.Uuid
+  number           Int           @unique @default(autoincrement())
+  patientId        String        @map("patient_id") @db.Uuid
+  patient          Patient       @relation(fields: [patientId], references: [id])
+  studyInstanceUid String        @unique @map("study_instance_uid")
+  studyDate        DateTime?     @map("study_date")
+  receivedAt       DateTime      @default(now()) @map("received_at")
+  source           StudySource   @default(manual)
+  status           StudyStatus   @default(received)
+  viewPosition     String?       @map("view_position")
+  unreliable       Boolean       @default(false)
+  reviewedAt       DateTime?     @map("reviewed_at")
+  risk             Risk?
+  sortRank         Int           @default(0) @map("sort_rank")
+  previousStudyId  String?       @map("previous_study_id") @db.Uuid
+  previousStudy    Study?        @relation("PreviousStudy", fields: [previousStudyId], references: [id], onDelete: SetNull)
+  nextStudies      Study[]       @relation("PreviousStudy")
+  error            String?
+  attempts         Int           @default(0)
+  updatedAt        DateTime      @updatedAt @map("updated_at")
+  imageId          String        @unique @map("image_id") @db.Uuid
+  image            StoredObject  @relation("StudyImage", fields: [imageId], references: [id])
+  imageWidth       Int           @map("image_width")
+  imageHeight      Int           @map("image_height")
+  analysisId       String?       @unique @map("analysis_id") @db.Uuid
+  analysis         Analysis?     @relation("CurrentAnalysis", fields: [analysisId], references: [id], onDelete: SetNull)
+  analyses         Analysis[]    @relation("StudyAnalyses")
+  review           Review?
+  uploads          Upload[]
+  reports          ReportFile[]
+
+  @@index([status, sortRank, receivedAt])
+  @@index([unreliable, sortRank, receivedAt])
+  @@index([patientId, studyDate])
+  @@index([source, receivedAt])
+  @@index([updatedAt])
+  @@map("studies")
+}
+
+model Analysis {
+  id               String    @id @default(uuid()) @db.Uuid
+  studyId          String    @map("study_id") @db.Uuid
+  study            Study     @relation("StudyAnalyses", fields: [studyId], references: [id], onDelete: Cascade)
+  currentOf        Study?    @relation("CurrentAnalysis")
+  reason           String    @default("initial")
+  supersededAt     DateTime? @map("superseded_at")
+  viewPosition     String?   @map("view_position")
+  modelVersion     String    @map("model_version")
+  thresholdMethod  String    @map("threshold_method")
+  displayMethod    String?   @map("display_method")
+  predictions      Json
+  triageScore      Float?    @map("triage_score")
+  triageThreshold  Float?    @map("triage_threshold")
+  triageDecision   String?   @map("triage_decision")
+  triageTarget     Float?    @map("triage_target")
+  inputWarnings    Json      @map("input_warnings")
+  unreliable       Boolean
+  oodScore         Float?    @map("ood_score")
+  reportText       String    @map("report_text")
+  removedSentences Json      @map("removed_sentences")
+  imageWidth       Int       @map("image_width")
+  imageHeight      Int       @map("image_height")
+  processingMs     Int       @map("processing_ms")
+  createdAt        DateTime  @default(now()) @map("created_at")
+  heatmaps         Heatmap[]
+
+  @@index([studyId, createdAt])
+  @@map("analyses")
+}
+
+model Heatmap {
+  analysisId String       @map("analysis_id") @db.Uuid
+  analysis   Analysis     @relation(fields: [analysisId], references: [id], onDelete: Cascade)
+  classId    Int          @map("class_id")
+  objectId   String       @map("object_id") @db.Uuid
+  object     StoredObject @relation(fields: [objectId], references: [id])
+  createdAt  DateTime     @default(now()) @map("created_at")
+
+  @@id([analysisId, classId])
+  @@map("heatmaps")
+}
+
+model ReportFile {
+  id        String       @id @default(uuid()) @db.Uuid
+  studyId   String       @map("study_id") @db.Uuid
+  study     Study        @relation(fields: [studyId], references: [id], onDelete: Cascade)
+  variant   String
+  objectId  String       @map("object_id") @db.Uuid
+  object    StoredObject @relation(fields: [objectId], references: [id])
+  createdAt DateTime     @default(now()) @map("created_at")
+
+  @@unique([studyId, variant])
+  @@map("report_files")
+}
+
+enum Role {
+  doctor
+  technician
+  admin
+}
+
+model User {
+  id                 String    @id @default(uuid()) @db.Uuid
+  reviewsConfirmed   Review[]  @relation("ReviewConfirmedBy")
+  reviewsUpdated     Review[]  @relation("ReviewUpdatedBy")
+  reviewsLocked      Review[]  @relation("ReviewLockedBy")
+  uploads            Upload[]
+  sessions           Session[]
+  login              String    @unique
+  passwordHash       String    @map("password_hash")
+  roles              Role[]
+  isActive           Boolean   @default(true) @map("is_active")
+  mustChangePassword Boolean   @default(false) @map("must_change_password")
+  lastLoginAt        DateTime? @map("last_login_at")
+  failedLogins       Int       @default(0) @map("failed_logins")
+  lockedUntil        DateTime? @map("locked_until")
+  passwordChangedAt  DateTime  @default(now()) @map("password_changed_at")
+  locale             String    @default("en")
+  createdAt          DateTime  @default(now()) @map("created_at")
+  updatedAt          DateTime  @updatedAt @map("updated_at")
+
+  @@map("users")
+}
+
+model Session {
+  key       String   @id
+  userId    String   @map("user_id") @db.Uuid
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  data      Json
+  deadline  DateTime @db.Timestamptz(3)
+  expiresAt DateTime @map("expires_at") @db.Timestamptz(3)
+
+  @@index([deadline])
+  @@index([userId])
+  @@map("sessions")
+}
+
+model RateCounter {
+  key       String   @id
+  count     Int
+  expiresAt DateTime @map("expires_at") @db.Timestamptz(3)
+
+  @@index([expiresAt])
+  @@map("rate_counters")
+}
+
+enum AuditAction {
+  login
+  login_failed
+  logout
+  session_expired
+  password_changed
+  user_created
+  user_disabled
+  user_enabled
+  password_reset
+  study_opened
+  study_taken_over
+  review_saved
+  review_confirmed
+  review_unconfirmed
+  pdf_exported
+  login_rate_limited
+  study_uploaded
+  upload_rate_limited
+  study_reanalyzed
+  study_expired
+  settings_changed
+  user_roles_changed
+  stats_exported
+  audit_exported
+  locale_changed
+}
+
+enum AuditObject {
+  study
+  user
+  settings
+}
+
+model AuditLog {
+  id         BigInt       @id @default(autoincrement())
+  at         DateTime     @default(now()) @db.Timestamptz(3)
+  userId     String?      @map("user_id") @db.Uuid
+  login      String?
+  action     AuditAction
+  objectType AuditObject? @map("object_type")
+  objectId   String?      @map("object_id")
+  details    Json         @default("{}")
+  ip         String?
+
+  @@index([at])
+  @@index([userId, at])
+  @@index([action, at])
+  @@index([objectType, objectId])
+  @@map("audit_log")
+}
+
+enum Verdict {
+  agree
+  disagree
+}
+
+model Review {
+  id            String          @id @default(uuid()) @db.Uuid
+  studyId       String          @unique @map("study_id") @db.Uuid
+  study         Study           @relation(fields: [studyId], references: [id], onDelete: Cascade)
+  conclusion    String?
+  templateLang  String?         @map("template_lang")
+  confirmedById String?         @map("confirmed_by_id") @db.Uuid
+  confirmedBy   User?           @relation("ReviewConfirmedBy", fields: [confirmedById], references: [id])
+  confirmedAt   DateTime?       @map("confirmed_at")
+  updatedById   String?         @map("updated_by_id") @db.Uuid
+  updatedBy     User?           @relation("ReviewUpdatedBy", fields: [updatedById], references: [id])
+  updatedAt     DateTime?       @map("updated_at")
+  lockedById    String?         @map("locked_by_id") @db.Uuid
+  lockedBy      User?           @relation("ReviewLockedBy", fields: [lockedById], references: [id])
+  lockedUntil   DateTime?       @map("locked_until")
+  heatmapClass  Int?            @map("heatmap_class")
+  createdAt     DateTime        @default(now()) @map("created_at")
+  verdicts      ReviewVerdict[]
+
+  @@index([confirmedAt])
+  @@map("reviews")
+}
+
+model ReviewVerdict {
+  reviewId  String  @map("review_id") @db.Uuid
+  review    Review  @relation(fields: [reviewId], references: [id], onDelete: Cascade)
+  classId   Int     @map("class_id")
+  className String  @map("class_name")
+  verdict   Verdict
+  comment   String?
+
+  @@id([reviewId, classId])
+  @@map("review_verdicts")
+}
+
+enum UploadKind {
+  jpeg
+  png
+}
+
+enum UploadDevice {
+  desktop
+  mobile
+}
+
+model Upload {
+  id           String       @id @default(uuid()) @db.Uuid
+  userId       String       @map("user_id") @db.Uuid
+  user         User         @relation(fields: [userId], references: [id])
+  kind         UploadKind
+  device       UploadDevice @default(desktop)
+  sizeBytes    Int          @map("size_bytes")
+  patientId    String       @map("patient_id") @db.Uuid
+  patient      Patient      @relation(fields: [patientId], references: [id], onDelete: Cascade)
+  studyId      String?      @map("study_id") @db.Uuid
+  study        Study?       @relation(fields: [studyId], references: [id], onDelete: Cascade)
+  viewPosition String?      @map("view_position")
+  ip           String?
+  error        String?
+  createdAt    DateTime     @default(now()) @map("created_at")
+
+  @@index([userId, createdAt])
+  @@index([ip, createdAt])
+  @@index([studyId])
+  @@map("uploads")
+}
+
+model AppSetting {
+  key         String   @id
+  value       Json
+  updatedAt   DateTime @updatedAt @map("updated_at")
+  updatedById String?  @map("updated_by_id") @db.Uuid
+
+  @@map("app_settings")
+}
