@@ -169,7 +169,7 @@ export function ConditionsList({
                 padding: 10,
                 borderRadius: 10,
                 background: on ? 'var(--ms-surface-active)' : 'var(--ms-surface)',
-                border: `1px solid ${on ? '#3B5A86' : 'var(--ms-border)'}`,
+                border: `1px solid ${on ? 'var(--ms-accent)' : 'var(--ms-border)'}`,
               }}
             >
               <button

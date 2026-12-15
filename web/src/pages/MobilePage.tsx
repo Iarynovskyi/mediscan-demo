@@ -274,7 +274,7 @@ export function MobilePage() {
               borderRadius: 16,
               border: 0,
               background: 'var(--mantine-primary-color-filled)',
-              color: '#FFFFFF',
+              color: 'var(--mantine-primary-color-contrast)',
               font: 'inherit',
               fontSize: 18,
               fontWeight: 700,

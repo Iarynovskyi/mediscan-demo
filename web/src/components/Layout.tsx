@@ -19,7 +19,7 @@ const navItem = (active: boolean, disabled = false): React.CSSProperties => ({
   textDecoration: 'none',
   fontWeight: active ? 600 : 400,
   background: active ? 'var(--ms-surface-active)' : 'transparent',
-  color: disabled ? 'var(--ms-faint)' : active ? 'var(--ms-text)' : 'var(--ms-text-soft)',
+  color: disabled ? 'var(--ms-faint)' : active ? 'var(--ms-nav-active-fg)' : 'var(--ms-text-soft)',
   cursor: disabled ? 'not-allowed' : 'pointer',
 });
 

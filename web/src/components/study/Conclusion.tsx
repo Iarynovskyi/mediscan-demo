@@ -193,7 +193,7 @@ export function Conclusion({ s, api }: { s: StudyDetail; api?: ReviewApi }) {
     cursor: 'pointer',
     background: on ? 'var(--ms-surface-active)' : 'transparent',
     color: on ? 'var(--ms-text)' : 'var(--ms-muted)',
-    border: `1px solid ${on ? '#3B5A86' : 'var(--ms-border-strong)'}`,
+    border: `1px solid ${on ? 'var(--ms-accent)' : 'var(--ms-border-strong)'}`,
     fontWeight: on ? 600 : 400,
   });
   const report = s.reportEn;
