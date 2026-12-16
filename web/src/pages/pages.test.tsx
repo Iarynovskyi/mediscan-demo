@@ -1,4 +1,4 @@
-import { screen, waitFor, within } from '@testing-library/react';
+import { cleanup, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { Route, Routes } from 'react-router';
 
@@ -94,8 +94,10 @@ describe('пацієнт: введене лаборантом ім’я, вну�
       </Routes>,
       { route: `/studies/${d.id}` },
     );
-    const h1 = await screen.findByRole('heading', { level: 1, name: /Іваненко Петро/ });
-    expect(within(h1).getByTestId('patient-code')).toHaveTextContent('П-0003');
+    const h1 = await screen.findByRole('heading', { level: 1, name: 'Іваненко Петро' });
+    expect(h1).not.toHaveTextContent('П-0003');
+    expect(screen.getByTestId('patient-code')).toHaveTextContent('П-0003');
+    expect(screen.getByTestId('study-meta')).toHaveTextContent('№0006');
   });
 });
 
@@ -223,7 +225,7 @@ describe('StudyPage', () => {
     );
   }
 
-  it('сортування: категорія і коротка причина, деталі за «Чому?»; динаміка, стани, без дисклеймера', async () => {
+  it('шапка в один рядок; «Чому» одним реченням; вкладки «Стани» | «Динаміка» | «Висновок»', async () => {
     renderStudy(
       detail({
         riskReason: {
@@ -237,36 +239,71 @@ describe('StudyPage', () => {
         },
       }),
     );
-    expect(await screen.findByText(/Пацієнт П-0003 · дослідження №0006 · PA/)).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { level: 1, name: 'П-0003' })).toBeInTheDocument();
+    expect(screen.getByTestId('study-meta')).toHaveTextContent(/№0006.*PA/);
+    expect(screen.getByRole('link', { name: '← Список' })).toHaveAttribute('href', '/');
+    expect(screen.getByTestId('study-risk')).toHaveTextContent('Першочергово');
     const triage = screen.getByRole('region', { name: 'Сортування' });
-    expect(within(triage).getByText('Першочергово')).toBeInTheDocument();
-    expect(within(triage).queryByText(/чутливість 95%/)).toBeNull();
-    expect(within(triage).getByTestId('risk-short')).toHaveTextContent(
-      'Ймовірний критичний стан: пневмоторакс.',
-    );
-    expect(within(triage).queryByTestId('risk-reason')).toBeNull();
-    await userEvent.click(within(triage).getByRole('button', { name: 'Чому?' }));
-    expect(within(triage).getByTestId('triage-details')).toHaveTextContent(/чутливість 95%/);
-    expect(within(triage).getByTestId('triage-details')).toHaveTextContent(/бал 0,\d+/);
-    expect(within(triage).getByTestId('risk-reason')).toHaveTextContent(
-      'Першочергово: критичний стан «ймовірно»: пневмоторакс.',
-    );
+    expect(within(triage).getByText('Чому «Першочергово»')).toBeInTheDocument();
+    expect(within(triage).getByTestId('risk-short')).toHaveTextContent(/^Пневмоторакс 81%\.$/);
+    expect(within(triage).queryByRole('button')).toBeNull();
+    expect(triage).not.toHaveTextContent(/поріг|бал|чутливість/i);
+
+    const tabs = screen.getAllByRole('tab').map((t) => t.textContent);
+    expect(tabs).toEqual(['Стани', 'Динаміка1', 'Висновок']);
+    expect(screen.getByRole('tab', { name: 'Стани' })).toHaveAttribute('aria-selected', 'true');
+    const states = screen.getByRole('region', { name: 'Стани' });
+    expect(within(states).getAllByTestId(/^condition-/)).toHaveLength(14);
+    expect(within(states).queryByText(/Показати/)).toBeNull();
+
+    await userEvent.click(screen.getByRole('tab', { name: /Динаміка/ }));
     const dyn = screen.getByRole('region', { name: 'Динаміка' });
-    expect(within(dyn).getByRole('alert')).toHaveTextContent('Різні проєкції (AP/PA)');
+    expect(within(dyn).getByTestId('dynamics-warning')).toHaveTextContent('Різні проєкції (AP → PA)');
     expect(within(dyn).getByText('не порівнюється')).toBeInTheDocument();
     expect(within(dyn).getByText('посилилось')).toBeInTheDocument();
-    const states = screen.getByRole('region', { name: 'Стани' });
-    expect(within(states).getAllByTestId(/^condition-/)).toHaveLength(3);
-    await userEvent.click(within(states).getByText('Показати всі 14 станів'));
-    expect(within(states).getAllByRole('button', { name: /%/ })).toHaveLength(14);
+    expect(within(dyn).queryByText('Лише зміни')).toBeNull();
+    expect(within(dyn).getAllByRole('row').length).toBeGreaterThan(2);
+
+    await userEvent.click(screen.getByRole('tab', { name: 'Висновок' }));
+    expect(screen.getByRole('region', { name: 'Висновок' })).toBeInTheDocument();
+    expect(screen.queryByText(/Початковий текст: шаблон/)).toBeNull();
+    expect(screen.getByRole('button', { name: 'Підтвердити висновок' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'PDF' })).toBeInTheDocument();
     expect(document.body).not.toHaveTextContent(DISCLAIMER);
     expect(document.body).not.toHaveTextContent(/run_0|пороги f1|модель/);
   });
 
-  it('рівень: головне, відсоток дрібний і сірий з підказкою про калібровану ймовірність', async () => {
+  it('вибрана вкладка запам’ятовується між дослідженнями; без попереднього знімка «Динаміка» неактивна', async () => {
+    const first = renderStudy();
+    await userEvent.click(await screen.findByRole('tab', { name: 'Висновок' }));
+    first.unmount();
+    renderStudy();
+    expect(await screen.findByRole('tab', { name: 'Висновок' })).toHaveAttribute('aria-selected', 'true');
+    cleanup();
+    sessionStorage.setItem('ms-study-tab', 'dynamics');
+    renderStudy(detail({ previous: null, dynamics: null }));
+    const dyn = await screen.findByRole('tab', { name: 'Динаміка' });
+    expect(dyn).toHaveAttribute('aria-disabled', 'true');
+    expect(screen.getByRole('tab', { name: 'Стани' })).toHaveAttribute('aria-selected', 'true');
+    await userEvent.hover(dyn);
+    expect(await screen.findByText('Попередніх знімків немає')).toBeInTheDocument();
+    await userEvent.click(dyn);
+    expect(screen.getByRole('tab', { name: 'Стани' })).toHaveAttribute('aria-selected', 'true');
+    expect(screen.queryByRole('button', { name: 'Порівняти' })).toBeNull();
+  });
+
+  it('клік по рядку стану: карта цього стану; вибраний рядок позначено', async () => {
+    renderStudy();
+    const row = await screen.findByTestId('condition-0');
+    await userEvent.click(within(row).getByRole('button', { name: /Показати теплову карту/ }));
+    expect(row).toHaveAttribute('data-selected');
+    expect(screen.getByTestId('heatmap-mask')).toHaveAttribute('src', expect.stringContaining('class=0'));
+    expect(row.querySelector('.ms-cond-text')).toHaveAttribute('title');
+  });
+
+  it('відсоток з підказкою про калібровану ймовірність', async () => {
     renderStudy();
     const pcts = await screen.findAllByTestId('probability');
-    expect(pcts[0]).toHaveStyle({ fontSize: '11px' });
     await userEvent.hover(pcts[0]);
     expect((await screen.findAllByText(/^Калібрована ймовірність\./)).length).toBeGreaterThan(0);
   });
@@ -274,7 +311,7 @@ describe('StudyPage', () => {
   it('до підтвердження, лише PDF-звіт системи; вкладка EN підсвічує суперечливі речення', async () => {
     renderStudy();
     expect(await screen.findByRole('button', { name: 'Підтвердити висновок' })).toBeEnabled();
-    await userEvent.click(screen.getByRole('button', { name: 'Експорт PDF' }));
+    await userEvent.click(screen.getByRole('button', { name: 'PDF' }));
     expect(await screen.findByTestId('system-pdf-label')).toHaveTextContent('Висновок не підтверджено');
     expect(screen.getByTestId('system-pdf-uk')).toHaveAttribute(
       'href',
@@ -284,11 +321,11 @@ describe('StudyPage', () => {
     expect(screen.queryByTestId('pdf-uk')).toBeNull();
     await userEvent.keyboard('{Escape}');
     expect(screen.getAllByRole('button', { name: /^Згоден:/ })[0]).toBeEnabled();
-    await userEvent.click(screen.getByRole('tab', { name: /Автоматичний опис \(EN\)/ }));
+    await userEvent.click(screen.getByRole('tab', { name: 'Висновок' }));
+    await userEvent.click(screen.getByRole('tab', { name: /Чернетка моделі · 1/ }));
     const flagged = screen.getByText('No pneumothorax.');
     expect(flagged.tagName).toBe('MARK');
     expect(screen.getByText('Small left apical pneumothorax.').tagName).not.toBe('MARK');
-    expect(screen.getByText(/Підсвічено 1 речення/)).toBeInTheDocument();
   });
 
   it('«переглянути» без станів «можливо» / «ймовірно»: «норма не підтверджена» в блоці сортування', async () => {
@@ -326,8 +363,9 @@ describe('StudyPage', () => {
       await screen.findByText('Знахідок з рівнем «можливо» або «ймовірно» немає, теплова карта не додана'),
     ).toBeInTheDocument();
     const row = screen.getByRole('button', { name: /^Без патологій/ });
-    expect(within(row).getByText('ймовірно')).toHaveAttribute('data-tone', 'low');
-    await userEvent.click(screen.getByRole('button', { name: 'Експорт PDF' }));
+    expect(within(row).getByText('ймовірно').getAttribute('style')).toContain('--ms-low-fg');
+    expect(screen.getByTestId('risk-short')).toHaveTextContent('Ознак патології не знайдено.');
+    await userEvent.click(screen.getByRole('button', { name: 'PDF' }));
     expect(await screen.findByTestId('pdf-heatmap-label')).toHaveTextContent(
       'Без теплової карти: знахідок з рівнем «можливо» або «ймовірно» немає',
     );

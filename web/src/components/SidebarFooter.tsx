@@ -2,6 +2,7 @@ import {
   Popover,
   SegmentedControl,
   Switch,
+  Tooltip,
   useComputedColorScheme,
   useMantineColorScheme,
 } from '@mantine/core';
@@ -10,27 +11,9 @@ import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router';
 
 import { useHealth } from '../api/client';
-import type { LiveState } from '../api/events';
-import type { Health } from '../api/types';
 import { useAuth } from '../auth/AuthProvider';
 import { setAlertsEnabled, useAlertsEnabled } from '../lib/alerts';
 import { LanguageSwitch } from './LanguageSwitch';
-
-export type SystemLevel = 'ok' | 'warn' | 'down' | 'unknown';
-
-export function systemLevel(h: Health | undefined, live: LiveState): SystemLevel {
-  if (!h) return 'unknown';
-  if (!h.inference?.ok || !h.db?.ok || !h.storage?.ok) return 'down';
-  if (live !== 'live') return 'warn';
-  return 'ok';
-}
-
-const LEVEL_COLOR: Record<SystemLevel, string> = {
-  ok: 'var(--ms-ok)',
-  warn: 'var(--ms-mid-fg)',
-  down: 'var(--ms-high-fg)',
-  unknown: 'var(--ms-faint)',
-};
 
 function Dot({ color, size = 8 }: { color: string; size?: number }) {
   return (
@@ -38,64 +21,6 @@ function Dot({ color, size = 8 }: { color: string; size?: number }) {
       aria-hidden
       style={{ width: size, height: size, borderRadius: size / 2, background: color, flex: `0 0 ${size}px` }}
     />
-  );
-}
-
-function SystemStatusRow({ live }: { live: LiveState }) {
-  const { t } = useTranslation();
-  const { data: h } = useHealth();
-  const [opened, setOpened] = useState(false);
-  const level = systemLevel(h, live);
-  const summary =
-    level === 'ok'
-      ? t('status.allOk')
-      : level === 'warn'
-        ? t('status.someWarn')
-        : level === 'down'
-          ? !h?.inference?.ok
-            ? t('status.modelDown')
-            : t('status.someDown')
-          : t('status.checking');
-  const lines: [boolean | undefined, string][] = [
-    [h?.inference?.ok, h?.inference?.ok ? t('status.modelReady') : t('status.modelDown')],
-    [
-      live === 'live' ? true : live === 'reconnecting' ? false : undefined,
-      live === 'live' ? t('status.live') : t('status.connecting'),
-    ],
-  ];
-  if (h && (!h.db?.ok || !h.storage?.ok)) lines.push([false, t('status.storageDown')]);
-  return (
-    <Popover opened={opened} onChange={setOpened} position="right-end" withArrow shadow="md" offset={10}>
-      <Popover.Target>
-        <button
-          type="button"
-          className="ms-foot-row"
-          data-testid="system-status"
-          data-level={level}
-          aria-label={`${t('status.region')}: ${summary}`}
-          aria-expanded={opened}
-          onClick={() => setOpened((o) => !o)}
-          onMouseEnter={() => setOpened(true)}
-          onMouseLeave={() => setOpened(false)}
-          onFocus={() => setOpened(true)}
-          onBlur={() => setOpened(false)}
-        >
-          <Dot color={LEVEL_COLOR[level]} size={10} />
-          <span className="ms-foot-text">{summary}</span>
-        </button>
-      </Popover.Target>
-      <Popover.Dropdown>
-        <div style={{ fontWeight: 700, fontSize: 13, marginBottom: 6 }}>{t('status.region')}</div>
-        <ul aria-label={t('status.region')} className="ms-status-list" data-testid="system-status-details">
-          {lines.map(([ok, text]) => (
-            <li key={text}>
-              <Dot color={ok === undefined ? LEVEL_COLOR.unknown : ok ? LEVEL_COLOR.ok : LEVEL_COLOR.down} />
-              <span>{text}</span>
-            </li>
-          ))}
-        </ul>
-      </Popover.Dropdown>
-    </Popover>
   );
 }
 
@@ -132,7 +57,7 @@ function ThemeSwitch() {
   );
 }
 
-function UserMenu() {
+function UserMenu({ collapsed }: { collapsed: boolean }) {
   const { t } = useTranslation();
   const { me, logout } = useAuth();
   const navigate = useNavigate();
@@ -155,6 +80,7 @@ function UserMenu() {
       <Popover.Target>
         <button
           type="button"
+          title={collapsed ? me.user.login : undefined}
           className="ms-foot-row ms-user-btn"
           data-testid="user-menu-button"
           aria-haspopup="dialog"
@@ -174,6 +100,7 @@ function UserMenu() {
             stroke="currentColor"
             strokeWidth="2"
             aria-hidden
+            className="ms-nav-label"
           >
             <path d="M8 10l4-4 4 4M8 14l4 4 4-4" />
           </svg>
@@ -248,13 +175,35 @@ function UserMenu() {
   );
 }
 
-export function SidebarFooter({ live }: { live: LiveState }) {
+export function SidebarFooter({ collapsed, onToggle }: { collapsed: boolean; onToggle: () => void }) {
+  const { t } = useTranslation();
+  const label = collapsed ? t('menu.expand') : t('menu.collapse');
   return (
     <div className="ms-nav-foot">
-      <div className="ms-nav-status">
-        <SystemStatusRow live={live} />
-      </div>
-      <UserMenu />
+      <Tooltip label={label} position="right" withArrow>
+        <button
+          type="button"
+          className="ms-foot-row ms-nav-toggle"
+          aria-label={label}
+          aria-expanded={!collapsed}
+          data-testid="nav-toggle"
+          onClick={onToggle}
+        >
+          <svg
+            width="18"
+            height="18"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2"
+            aria-hidden
+          >
+            <path d={collapsed ? 'M9 6l6 6-6 6' : 'M15 6l-6 6 6 6'} />
+          </svg>
+          <span className="ms-foot-text">{t('menu.collapse')}</span>
+        </button>
+      </Tooltip>
+      <UserMenu collapsed={collapsed} />
     </div>
   );
 }

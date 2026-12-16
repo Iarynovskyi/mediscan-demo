@@ -1,4 +1,4 @@
-import type { Level, RiskReason, RiskStateRef } from '../api/types';
+import type { Level, Risk, RiskReason, RiskStateRef } from '../api/types';
 import i18n from '../i18n';
 import { classNameLower, pct } from './format';
 
@@ -55,79 +55,25 @@ function className(en: string): string {
   return t(`common:class.${en}`, { defaultValue: en });
 }
 
-const names = (ps: RiskStateRef[], withPct = false) =>
-  ps.map((p) => `${classNameLower(p.name_en)}${withPct ? ` (${pct(p.probability)})` : ''}`).join(', ');
-
-const hiddenNote = (ps: RiskStateRef[]) => (ps.some((p) => p.hidden) ? t('study:riskReason.hidden') : '');
-
-export function riskReasonText(r: RiskReason | null | undefined): string | null {
-  if (!r) return null;
-  if (r.risk === 'high') {
-    const parts: string[] = [];
-    if (r.criticalLikely.length)
-      parts.push(
-        t('study:riskReason.criticalLikely', { list: names(r.criticalLikely) }) +
-          hiddenNote(r.criticalLikely),
-      );
-    if (r.strong.length)
-      parts.push(
-        t('study:riskReason.strong', { high: pct(r.highProbability), list: names(r.strong, true) }) +
-          hiddenNote(r.strong),
-      );
-    return t('study:riskReason.high', { parts: parts.join('. ') });
-  }
-  if (r.risk === 'mid') {
-    const parts: string[] = [];
-    if (r.criticalPossible.length)
-      parts.push(
-        t('study:riskReason.criticalPossible', { list: names(r.criticalPossible) }) +
-          hiddenNote(r.criticalPossible),
-      );
-    if (r.likelyNonCritical.length)
-      parts.push(
-        t('study:riskReason.likelyNonCritical', {
-          high: pct(r.highProbability),
-          list: names(r.likelyNonCritical, true),
-        }) + hiddenNote(r.likelyNonCritical),
-      );
-    if (r.generalStrong?.length)
-      parts.push(
-        t('study:riskReason.generalStrong', {
-          high: pct(r.highProbability),
-          list: names(r.generalStrong, true),
-        }) + hiddenNote(r.generalStrong),
-      );
-    if (r.hiddenPossible?.length)
-      parts.push(
-        t('study:riskReason.hiddenPossible', { list: names(r.hiddenPossible, true) }) +
-          hiddenNote(r.hiddenPossible),
-      );
-    if (!parts.length) return null;
-    return t(r.deferrableScore ? 'study:riskReason.midDeferrable' : 'study:riskReason.mid', {
-      parts: parts.join('. '),
-    });
-  }
-  return null;
+function stateList(groups: (RiskStateRef[] | undefined)[]): string {
+  const seen = new Set<string>();
+  return groups
+    .flatMap((g) => g ?? [])
+    .filter((p) => !seen.has(p.name_en) && seen.add(p.name_en))
+    .map((p) => `${className(p.name_en)} ${pct(p.probability)}`)
+    .join(', ');
 }
 
-export function riskReasonShort(r: RiskReason | null | undefined): string | null {
-  if (!r) return null;
-  const pick: [RiskStateRef[] | undefined, string][] =
-    r.risk === 'high'
-      ? [
-          [r.criticalLikely, 'critical'],
-          [r.strong, 'strong'],
-        ]
-      : r.risk === 'mid'
-        ? [
-            [r.criticalPossible, 'criticalPossible'],
-            [r.likelyNonCritical, 'likely'],
-            [r.generalStrong, 'general'],
-            [r.hiddenPossible, 'possible'],
-          ]
-        : [];
-  const hit = pick.find(([ps]) => ps?.length);
-  return hit ? t(`study:riskShort.${hit[1]}`, { list: names(hit[0]!) }) : null;
+export function riskWhyText(r: RiskReason | null | undefined, risk: Risk | null): string | null {
+  if (risk === 'low') return t('study:why.nothing');
+  if (!r || r.risk !== risk) return null;
+  if (r.risk === 'high') {
+    const list = stateList([r.criticalLikely, r.strong]);
+    return list ? `${list}.` : null;
+  }
+  const list = stateList([r.criticalPossible, r.likelyNonCritical, r.generalStrong, r.hiddenPossible]);
+  if (!list) return null;
+  return r.criticalPossible.length ? `${list}.` : `${list}. ${t('study:why.noCritical')}`;
 }
 
 export function levelNoteText(

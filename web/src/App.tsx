@@ -63,7 +63,7 @@ function SignedIn() {
         <Route
           path="/"
           element={
-            <Layout live={live}>
+            <Layout>
               <WorklistPage live={live} />
             </Layout>
           }
@@ -72,9 +72,11 @@ function SignedIn() {
           path="/studies/:id"
           element={
             <RequireAuth roles={PAGE_ROLES.study}>
-              <Lazy>
-                <StudyPage />
-              </Lazy>
+              <Layout flush>
+                <Lazy>
+                  <StudyPage />
+                </Lazy>
+              </Layout>
             </RequireAuth>
           }
         />
@@ -82,7 +84,7 @@ function SignedIn() {
           path="/upload"
           element={
             <RequireAuth roles={PAGE_ROLES.upload}>
-              <Layout live={live}>
+              <Layout>
                 <UploadPage />
               </Layout>
             </RequireAuth>
@@ -92,7 +94,7 @@ function SignedIn() {
           path="/uploads"
           element={
             <RequireAuth roles={PAGE_ROLES.upload}>
-              <Layout live={live}>
+              <Layout>
                 <SentPage />
               </Layout>
             </RequireAuth>
@@ -102,7 +104,7 @@ function SignedIn() {
           path="/uploads/:id"
           element={
             <RequireAuth roles={PAGE_ROLES.upload}>
-              <Layout live={live}>
+              <Layout>
                 <UploadViewPage />
               </Layout>
             </RequireAuth>
@@ -122,7 +124,7 @@ function SignedIn() {
           path="/stats"
           element={
             <RequireAuth roles={PAGE_ROLES.stats}>
-              <Layout live={live}>
+              <Layout>
                 <Lazy>
                   <StatsPage />
                 </Lazy>
@@ -134,7 +136,7 @@ function SignedIn() {
           path="/admin"
           element={
             <RequireAuth roles={PAGE_ROLES.admin}>
-              <Layout live={live}>
+              <Layout>
                 <Lazy>
                   <AdminPage />
                 </Lazy>

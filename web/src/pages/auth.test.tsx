@@ -128,7 +128,7 @@ describe('вхід', () => {
           path="/stats"
           element={
             <RequireAuth>
-              <Layout live="live">
+              <Layout>
                 <Home />
               </Layout>
             </RequireAuth>
@@ -237,7 +237,7 @@ describe('меню', () => {
   it('користувач, ролі, «Вийти»; пункти за роллю', async () => {
     mockFetch({ '/api/studies/summary': summary });
     renderUi(
-      <Layout live="live">
+      <Layout>
         <div />
       </Layout>,
       { me: me({ login: 'lab.tech', roles: ['technician'] }) },
@@ -316,10 +316,11 @@ describe('рецензія в картці', () => {
     renderStudy({ [`POST /api/studies/${d.id}/review/confirm`]: confirmed });
     await userEvent.click(await screen.findByRole('button', { name: 'Підтвердити висновок' }));
     expect(await screen.findByText(/Підтверджено лікарем radiolog1 о/)).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Експорт PDF' })).toBeEnabled();
+    expect(screen.getByRole('button', { name: 'PDF' })).toBeEnabled();
     expect(screen.getByRole('button', { name: 'Скасувати підтвердження' })).toBeInTheDocument();
-    expect(screen.getByLabelText('Висновок лікаря')).toHaveAttribute('readonly');
     expect(screen.getAllByRole('button', { name: /^Згоден:/ })[0]).toBeDisabled();
+    await userEvent.click(screen.getByRole('tab', { name: 'Висновок' }));
+    expect(screen.getByLabelText('Висновок лікаря')).toHaveAttribute('readonly');
   });
 
   it('«В роботі» в іншого лікаря, лише перегляд і «Взяти на себе»', async () => {

@@ -4,7 +4,6 @@ import { Route, Routes } from 'react-router';
 
 import type { Health } from '../api/types';
 import { Layout } from '../components/Layout';
-import { systemLevel } from '../components/SidebarFooter';
 import i18n from '../i18n';
 import { detail, me, summary } from '../test/fixtures';
 import { mockFetch, renderUi } from '../test/render';
@@ -19,60 +18,70 @@ const OK: Health = {
 const deep = (h: Health) => ({ status: h.status, db: h.db, storage: h.storage, model: h.inference });
 const MODEL_DOWN: Health = { ...OK, status: 'degraded', inference: { ok: false, error: 'down' } };
 
-function renderLayout(health: Health, live: 'live' | 'reconnecting' = 'live', lang: 'uk' | 'en' = 'uk') {
+function renderLayout(health: Health, lang: 'uk' | 'en' = 'uk') {
   mockFetch(
     { '/api/studies/summary': summary, '/api/health/deep': deep(health) },
     { me: me({ locale: lang }) },
   );
   return renderUi(
-    <Layout live={live}>
+    <Layout>
       <div>сторінка</div>
     </Layout>,
     { me: me({ locale: lang }) },
   );
 }
 
-describe('стан системи: один рядок-індикатор', () => {
-  it('рівні: усе працює / перепідключення / збій', () => {
-    expect(systemLevel(OK, 'live')).toBe('ok');
-    expect(systemLevel(OK, 'reconnecting')).toBe('warn');
-    expect(systemLevel(MODEL_DOWN, 'live')).toBe('down');
-    expect(systemLevel({ ...OK, storage: { ok: false } }, 'live')).toBe('down');
-    expect(systemLevel(undefined, 'live')).toBe('unknown');
-  });
+describe('бічна панель', () => {
+  beforeEach(() => localStorage.removeItem('ms-nav-collapsed'));
 
-  it('зелена крапка «Усе працює», подробиці: у спливаючому вікні; банера немає', async () => {
+  it('індикатора «Усе працює» немає; банер лише коли модель недоступна', async () => {
     await i18n.changeLanguage('uk');
     renderLayout(OK);
-    const row = await screen.findByTestId('system-status');
-    await vi.waitFor(() => expect(row).toHaveAttribute('data-level', 'ok'));
-    expect(row).toHaveTextContent('Усе працює');
-    await userEvent.hover(row);
-    const details = await screen.findByTestId('system-status-details');
-    expect(details).toHaveTextContent('Аналіз працює');
-    expect(details).toHaveTextContent('Оновлення кожні 3 с');
-    expect(screen.queryByTestId('model-down-banner')).not.toBeInTheDocument();
-  });
-
-  it('жовта: оновлення наживо перепідключається', async () => {
-    await i18n.changeLanguage('uk');
-    renderLayout(OK, 'reconnecting');
-    const row = await screen.findByTestId('system-status');
-    await vi.waitFor(() => expect(row).toHaveAttribute('data-level', 'warn'));
-    expect(row).toHaveTextContent('Оновлення списку перепідключається');
+    await screen.findByTestId('user-menu-button');
+    expect(screen.queryByTestId('system-status')).toBeNull();
+    expect(screen.queryByText('Усе працює')).toBeNull();
+    expect(screen.queryByTestId('model-down-banner')).toBeNull();
   });
 
   it.each([
-    ['uk', 'Аналіз недоступний', 'Аналіз нових знімків тимчасово призупинено'],
-    ['en', 'Analysis unavailable', 'Analysis of new images is paused'],
-  ] as const)('червона: модель недоступна: рядок і банер угорі сторінки (%s)', async (lang, row, banner) => {
+    ['uk', 'Аналіз нових знімків тимчасово призупинено'],
+    ['en', 'Analysis of new images is paused'],
+  ] as const)('модель недоступна: банер угорі сторінки (%s)', async (lang, banner) => {
     await i18n.changeLanguage(lang);
-    renderLayout(MODEL_DOWN, 'live', lang);
-    const status = await screen.findByTestId('system-status');
-    await vi.waitFor(() => expect(status).toHaveAttribute('data-level', 'down'));
-    expect(status).toHaveTextContent(row);
+    renderLayout(MODEL_DOWN, lang);
     expect(await screen.findByTestId('model-down-banner')).toHaveTextContent(banner);
     expect(screen.getByTestId('model-down-banner')).toHaveAttribute('role', 'alert');
+  });
+
+  it('шеврон згортає до смуги з іконками й підписами-підказками; стан запам’ятовується', async () => {
+    await i18n.changeLanguage('uk');
+    vi.stubGlobal('innerWidth', 1440);
+    const { unmount } = renderLayout(OK);
+    const nav = screen.getByRole('navigation', { name: 'Головне меню' });
+    expect(nav).not.toHaveAttribute('data-collapsed');
+    const toggle = screen.getByTestId('nav-toggle');
+    expect(toggle).toHaveAccessibleName('Згорнути меню');
+    await userEvent.click(toggle);
+    expect(nav).toHaveAttribute('data-collapsed');
+    expect(toggle).toHaveAccessibleName('Розгорнути меню');
+    expect(toggle).toHaveAttribute('aria-expanded', 'false');
+    expect(within(nav).getByRole('link', { name: 'Робочий список' })).toBeInTheDocument();
+    expect(localStorage.getItem('ms-nav-collapsed')).toBe('1');
+    unmount();
+    renderLayout(OK);
+    expect(screen.getByRole('navigation', { name: 'Головне меню' })).toHaveAttribute('data-collapsed');
+    vi.unstubAllGlobals();
+  });
+
+  it('планшет (< 1200 px): згорнута за замовчуванням; сховище недоступне: без помилок', async () => {
+    vi.stubGlobal('innerWidth', 1024);
+    vi.spyOn(Storage.prototype, 'getItem').mockImplementation(() => {
+      throw new Error('SecurityError');
+    });
+    renderLayout(OK);
+    expect(screen.getByRole('navigation', { name: 'Головне меню' })).toHaveAttribute('data-collapsed');
+    vi.restoreAllMocks();
+    vi.unstubAllGlobals();
   });
 });
 

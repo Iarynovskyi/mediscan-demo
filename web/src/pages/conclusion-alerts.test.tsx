@@ -59,6 +59,7 @@ describe('«Не згоден» і висновок лікаря', () => {
       verdicts: [{ classId: 12, className: 'Pneumothorax', verdict: 'disagree', comment: 'немає' }],
     });
     renderStudy({ ...d, review: rv });
+    await userEvent.click(await screen.findByRole('tab', { name: 'Висновок' }));
     expect(await screen.findByTestId('rejected-in-conclusion')).toHaveTextContent(
       'Висновок містить стан, з яким ви не погодились: пневмоторакс',
     );
@@ -72,6 +73,7 @@ describe('«Не згоден» і висновок лікаря', () => {
       verdicts: [{ classId: 12, className: 'Pneumothorax', verdict: 'disagree', comment: '' }],
     });
     renderStudy({ ...d, review: rv });
+    await userEvent.click(await screen.findByRole('tab', { name: 'Висновок' }));
     expect(await screen.findByDisplayValue('Ймовірні ознаки: ателектаз.')).toBeInTheDocument();
     expect(screen.queryByTestId('rejected-in-conclusion')).not.toBeInTheDocument();
   });
@@ -136,7 +138,7 @@ describe('сигнал про критичний першочерговий зн
   it('перемикач у меню, лише лікарю; запам’ятовується', async () => {
     mockFetch({ '/api/studies/summary': summary });
     renderUi(
-      <Layout live="live">
+      <Layout>
         <div />
       </Layout>,
     );
@@ -148,7 +150,7 @@ describe('сигнал про критичний першочерговий зн
 
     mockFetch({ '/api/studies/summary': summary }, { me: me({ roles: ['technician'] }) });
     renderUi(
-      <Layout live="live">
+      <Layout>
         <div />
       </Layout>,
       { me: me({ roles: ['technician'] }) },

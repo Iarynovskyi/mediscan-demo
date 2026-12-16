@@ -134,7 +134,7 @@ function PdfButton({
   const system = !confirmed;
   const enabled = confirmed || Boolean(s.analysis);
   const button = (
-    <Button size="md" variant="default" disabled={!enabled} style={{ flex: '0 1 160px' }}>
+    <Button size="md" variant="default" disabled={!enabled} style={{ flex: 'none' }}>
       {t('pdf.export')}
     </Button>
   );
@@ -186,9 +186,7 @@ export function Conclusion({ s, api }: { s: StudyDetail; api?: ReviewApi }) {
   const [tab, setTab] = useState<'template' | 'en'>('template');
   const report = s.reportEn;
   const nFlagged = report?.flaggedSentences.length ?? 0;
-  const nRemoved = report?.removedSentences.length ?? 0;
   const review = api?.review ?? null;
-  const confirmed = review?.confirmed ?? null;
   const editable = Boolean(api && review?.editable);
   const rejected =
     api && editable && api.conclusionManual
@@ -199,24 +197,16 @@ export function Conclusion({ s, api }: { s: StudyDetail; api?: ReviewApi }) {
       aria-label={t('conclusion.region')}
       style={{ display: 'flex', flexDirection: 'column', gap: 10 }}
     >
-      <h2 style={{ margin: 0, fontSize: 15, fontWeight: 700 }}>{t('conclusion.region')}</h2>
-      <div role="tablist" className="ms-toggle-group">
+      <div role="tablist" className="ms-seg ms-seg-wide">
         <button
           type="button"
           role="tab"
           aria-selected={tab === 'template'}
-          className="ms-toggle"
           onClick={() => setTab('template')}
         >
           {t('conclusion.tabTemplate')}
         </button>
-        <button
-          type="button"
-          role="tab"
-          aria-selected={tab === 'en'}
-          className="ms-toggle"
-          onClick={() => setTab('en')}
-        >
+        <button type="button" role="tab" aria-selected={tab === 'en'} onClick={() => setTab('en')}>
           {t('conclusion.tabModel')}
           {nFlagged ? ` · ${nFlagged} ⚠` : ''}
         </button>
@@ -259,22 +249,6 @@ export function Conclusion({ s, api }: { s: StudyDetail; api?: ReviewApi }) {
               <span style={{ color: 'var(--ms-muted)' }}>{t('conclusion.noText')}</span>
             )}
           </div>
-          {(nFlagged > 0 || nRemoved > 0) && (
-            <span style={{ color: 'var(--ms-faint)', fontSize: 12 }}>
-              {nFlagged > 0 && t('conclusion.flagged', { count: nFlagged })}
-              {nRemoved > 0 &&
-                t('conclusion.removed', {
-                  count: nRemoved,
-                  reasons: [
-                    ...new Set(
-                      report!.removedSentences.map((r) =>
-                        t(`conclusion.removedReason.${r.reason}`, { defaultValue: r.reason }),
-                      ),
-                    ),
-                  ].join(', '),
-                })}
-            </span>
-          )}
         </>
       )}
 
@@ -282,13 +256,6 @@ export function Conclusion({ s, api }: { s: StudyDetail; api?: ReviewApi }) {
         <>
           <Textarea
             label={t('conclusion.doctor')}
-            description={
-              api.conclusionEdited || review?.conclusion
-                ? undefined
-                : t('conclusion.doctorHint', {
-                    lang: t(`common:lang.${review?.templateLang === 'uk' ? 'ukFull' : 'enFull'}`),
-                  })
-            }
             placeholder={t('conclusion.doctorPlaceholder')}
             rows={5}
             value={api.conclusion}
@@ -304,47 +271,7 @@ export function Conclusion({ s, api }: { s: StudyDetail; api?: ReviewApi }) {
               })}
             </Alert>
           )}
-          <span
-            data-testid="save-state"
-            role={api.save.kind === 'error' ? 'alert' : undefined}
-            style={{
-              fontSize: 12,
-              minHeight: 16,
-              color: api.save.kind === 'error' ? 'var(--ms-high-fg)' : 'var(--ms-faint)',
-            }}
-          >
-            {saveLabel(api.save) ||
-              (review?.updated
-                ? t('save.savedBy', { login: review.updated.login, time: hm(review.updated.at) })
-                : '')}
-          </span>
         </>
-      )}
-
-      {confirmed && (
-        <div
-          role="status"
-          style={{
-            background: 'var(--ms-low-bg)',
-            border: '1px solid var(--ms-low-bd)',
-            borderRadius: 10,
-            padding: '10px 14px',
-            color: 'var(--ms-low-fg)',
-            fontSize: 13,
-            display: 'flex',
-            flexWrap: 'wrap',
-            alignItems: 'center',
-            gap: '8px 14px',
-          }}
-        >
-          <span style={{ flex: '1 1 200px' }}>
-            {t('conclusion.confirmed', { login: confirmed.login, time: hm(confirmed.at) })}
-          </span>
-          <Link to="/" style={{ color: 'inherit', fontWeight: 600 }}>
-            {t('common:notFound.toWorklist')}
-          </Link>
-          {review?.canUnconfirm && api && <UnconfirmButton api={api} />}
-        </div>
       )}
     </section>
   );
@@ -364,8 +291,49 @@ export function ReviewActions({
   const review = api.review;
   const confirmed = review?.confirmed ?? null;
   const editable = Boolean(review?.editable);
+  const saveText =
+    saveLabel(api.save) ||
+    (review?.updated ? t('save.savedBy', { login: review.updated.login, time: hm(review.updated.at) }) : '');
   return (
     <div className="ms-sticky-actions" data-testid="study-actions">
+      {confirmed && (
+        <div
+          role="status"
+          style={{
+            background: 'var(--ms-low-bg)',
+            border: '1px solid var(--ms-low-bd)',
+            borderRadius: 10,
+            flexBasis: '100%',
+            padding: '10px 14px',
+            color: 'var(--ms-low-fg)',
+            fontSize: 13,
+            display: 'flex',
+            flexWrap: 'wrap',
+            alignItems: 'center',
+            gap: '8px 14px',
+          }}
+        >
+          <span style={{ flex: '1 1 200px' }}>
+            {t('conclusion.confirmed', { login: confirmed.login, time: hm(confirmed.at) })}
+          </span>
+          <Link to="/" style={{ color: 'inherit', fontWeight: 600 }}>
+            {t('common:notFound.toWorklist')}
+          </Link>
+          {review?.canUnconfirm && <UnconfirmButton api={api} />}
+        </div>
+      )}
+      <span
+        data-testid="save-state"
+        role={api.save.kind === 'error' ? 'alert' : undefined}
+        style={{
+          display: saveText ? undefined : 'none',
+          flexBasis: '100%',
+          fontSize: 12,
+          color: api.save.kind === 'error' ? 'var(--ms-high-fg)' : 'var(--ms-faint)',
+        }}
+      >
+        {saveText}
+      </span>
       {error && (
         <Alert
           color="red"
@@ -380,7 +348,7 @@ export function ReviewActions({
       {!confirmed && (
         <Button
           size="md"
-          style={{ flex: '1 1 180px' }}
+          style={{ flex: '1 1 0', minWidth: 0 }}
           disabled={!editable}
           loading={api.busy}
           onClick={() => {

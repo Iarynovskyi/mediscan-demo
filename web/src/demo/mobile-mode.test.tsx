@@ -173,7 +173,7 @@ describe('бічна панель', () => {
     screenSize(...LAPTOP);
     mockFetch({ '/api/studies/summary': summary });
     renderUi(
-      <Layout live="live">
+      <Layout>
         <div>сторінка</div>
       </Layout>,
     );
@@ -189,7 +189,7 @@ describe('бічна панель', () => {
         <Route
           path="/stats"
           element={
-            <Layout live="live">
+            <Layout>
               <div>статистика</div>
             </Layout>
           }

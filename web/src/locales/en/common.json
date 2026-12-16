@@ -49,16 +49,6 @@
     "failed": "Analysis error",
     "reviewed": "Reviewed",
     "locked": "In review · {{login}}",
-    "region": "System status",
-    "modelReady": "Analysis is running",
-    "modelDown": "Analysis unavailable",
-    "live": "Updates every 3 s",
-    "connecting": "Connecting…",
-    "allOk": "All systems working",
-    "someWarn": "List updates are reconnecting",
-    "someDown": "Service failure: details",
-    "checking": "Checking status…",
-    "storageDown": "Database or image storage unavailable",
     "modelDownBanner": "Analysis of new images is paused. Images and cards still open."
   },
   "source": {
@@ -237,7 +227,9 @@
     "changePassword": "Change password",
     "sent": "Sent",
     "home": "MediScan: go to the worklist",
-    "passwordLocked": "unavailable in the demo"
+    "passwordLocked": "unavailable in the demo",
+    "collapse": "Collapse menu",
+    "expand": "Expand menu"
   },
   "alerts": {
     "toggle": "Critical-case alert",

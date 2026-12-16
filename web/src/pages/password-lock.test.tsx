@@ -13,7 +13,7 @@ function menu(locked: boolean) {
   const user = me({ passwordLocked: locked });
   mockFetch({ '/api/studies/summary': summary, '/api/health/deep': OK }, { me: user });
   renderUi(
-    <Layout live="live">
+    <Layout>
       <div>сторінка</div>
     </Layout>,
     { me: user },

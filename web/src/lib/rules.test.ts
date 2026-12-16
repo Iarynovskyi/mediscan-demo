@@ -1,5 +1,5 @@
 import i18n from '../i18n';
-import { levelNoteText, levelRuleText, riskReasonText, riskRuleText } from './rules';
+import { levelNoteText, levelRuleText, riskRuleText, riskWhyText } from './rules';
 
 const LEVEL = { likelyMin: 0.5, displayMethod: 'spec90', noFindingCapped: true };
 const RISK = {
@@ -36,62 +36,50 @@ describe('правила рівнів і ризику: з параметрів a
     expect(levelRuleText(LEVEL)).toMatch(/^“Likely” means a calibrated probability of at least 50%/);
   });
 
-  it('пояснення ризику: стан вище порогу сортування, але нижче порогу показу', async () => {
-    await i18n.changeLanguage('uk');
-    const text = riskReasonText({
-      risk: 'mid',
-      criticalLikely: [],
-      strong: [],
-      criticalPossible: [{ name_en: 'Pleural Effusion', probability: 0.12, hidden: true }],
-      likelyNonCritical: [],
-      highProbability: 0.7,
-      deferrableScore: false,
-    });
-    expect(text).toContain('плевральний випіт');
-    expect(text).toContain('вище порогу сортування, але нижче порогу показу');
-  });
-
-  it('«Переглянути» через некритичний стан, прихований порогом показу,: пояснення каже це прямо', async () => {
-    const reason = {
-      risk: 'mid' as const,
+  it('«Чому»: одне речення, лише стан і відсоток', async () => {
+    const base = {
       criticalLikely: [],
       strong: [],
       criticalPossible: [],
       likelyNonCritical: [],
-      hiddenPossible: [{ name_en: 'Atelectasis', probability: 0.42, hidden: true }],
       highProbability: 0.7,
       deferrableScore: false,
     };
-    await i18n.changeLanguage('uk');
-    expect(riskReasonText(reason)).toBe(
-      'Є стан ателектаз (42%) (вище порогу сортування, але нижче порогу показу), тому «Переглянути».',
-    );
-    await i18n.changeLanguage('en');
-    expect(riskReasonText(reason)).toBe(
-      'There is a condition: atelectasis (42%) (above the sorting threshold but below the display threshold), hence “Review”.',
-    );
-  });
-
-  it('«Переглянути» через загальну ознаку ≥ 70 %: окреме речення, а не «нижче 70 %»', async () => {
-    const reason = {
+    const opacity = {
+      ...base,
       risk: 'mid' as const,
-      criticalLikely: [],
-      strong: [],
-      criticalPossible: [],
-      likelyNonCritical: [],
-      generalStrong: [{ name_en: 'Lung Opacity', probability: 0.81, hidden: false }],
-      hiddenPossible: [],
-      highProbability: 0.7,
-      deferrableScore: false,
+      generalStrong: [{ name_en: 'Lung Opacity', probability: 0.73, hidden: false }],
     };
     await i18n.changeLanguage('uk');
-    expect(riskReasonText(reason)).toBe(
-      'Є загальна ознака з імовірністю ≥ 70% (сама по собі не «Першочергово»): затемнення в легенях (81%), тому «Переглянути».',
-    );
+    expect(riskWhyText(opacity, 'mid')).toBe('Затемнення в легенях 73%. Критичних станів не знайдено.');
+    expect(
+      riskWhyText(
+        {
+          ...base,
+          risk: 'mid',
+          criticalPossible: [{ name_en: 'Pleural Effusion', probability: 0.12, hidden: true }],
+        },
+        'mid',
+      ),
+    ).toBe('Плевральний випіт 12%.');
+    expect(
+      riskWhyText(
+        {
+          ...base,
+          risk: 'high',
+          criticalLikely: [{ name_en: 'Pneumothorax', probability: 0.86, hidden: false }],
+          strong: [
+            { name_en: 'Pneumothorax', probability: 0.86, hidden: false },
+            { name_en: 'Edema', probability: 0.74, hidden: false },
+          ],
+        },
+        'high',
+      ),
+    ).toBe('Пневмоторакс 86%, Набряк легень 74%.');
+    expect(riskWhyText(null, 'low')).toBe('Ознак патології не знайдено.');
+    expect(riskWhyText(null, 'mid')).toBeNull();
     await i18n.changeLanguage('en');
-    expect(riskReasonText(reason)).toBe(
-      'There is a general sign with probability ≥ 70% (on its own not “Priority”): lung opacity (81%), hence “Review”.',
-    );
+    expect(riskWhyText(opacity, 'mid')).toBe('Lung opacity 73%. No critical conditions found.');
   });
 
   it('«Без патологій» не вище «можливо»: з фактичних даних, множина', async () => {

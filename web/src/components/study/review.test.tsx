@@ -109,6 +109,7 @@ describe('картка: SSE посеред редагування', () => {
     await screen.findAllByRole('button', { name: /^Згоден:/ });
     await user.click(screen.getAllByRole('button', { name: /^Згоден:/ })[0]);
     await user.click(screen.getAllByRole('button', { name: /^Не згоден:/ })[1]);
+    await user.click(screen.getByRole('tab', { name: 'Висновок' }));
     const text = screen.getByLabelText('Висновок лікаря');
     await user.clear(text);
     await user.type(text, 'Мій висновок');
@@ -116,9 +117,10 @@ describe('картка: SSE посеред редагування', () => {
     await waitFor(() =>
       expect(calls(t.fn, 'GET', `/api/studies/${t.d.id}`).length).toBeGreaterThanOrEqual(2),
     );
+    expect(screen.getByLabelText('Висновок лікаря')).toHaveValue('Мій висновок');
+    await user.click(screen.getByRole('tab', { name: 'Стани' }));
     expect(pressed(0)).toBe('true');
     expect(pressed(1, 'Не згоден')).toBe('true');
-    expect(text).toHaveValue('Мій висновок');
     await waitFor(() => expect(t.puts).toHaveLength(1), { timeout: 8000 });
     expect(t.puts[0]).toMatchObject({
       verdicts: expect.arrayContaining([
@@ -182,9 +184,10 @@ describe('картка: SSE посеред редагування', () => {
       },
     });
     await screen.findAllByRole('button', { name: /^Згоден:/ });
-    const text = screen.getByLabelText('Висновок лікаря');
     await user.click(screen.getAllByRole('button', { name: /^Згоден:/ })[0]);
     await waitFor(() => expect(t.order).toContain('put-start'), { timeout: 8000 });
+    await user.click(screen.getByRole('tab', { name: 'Висновок' }));
+    const text = screen.getByLabelText('Висновок лікаря');
     await user.clear(text);
     await user.type(text, 'Новий текст висновку');
     await user.click(screen.getByRole('button', { name: 'Підтвердити висновок' }));

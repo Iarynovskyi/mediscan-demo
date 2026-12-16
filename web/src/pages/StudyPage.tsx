@@ -12,7 +12,8 @@ import { ConditionsList } from '../components/study/ConditionsList';
 import { DynamicsCard } from '../components/study/DynamicsCard';
 import { TriageCard } from '../components/study/TriageCard';
 import { clampZoom, DEFAULT_VIEW, Viewer, type ViewState } from '../components/viewer/Viewer';
-import { className, dateTimeLabel, patientLabel, sourceLabel, timeLabel, viewLabel } from '../lib/format';
+import { RiskBadge } from '../components/badges';
+import { className, dateTimeLabel, patientLabel, timeLabel, viewLabel } from '../lib/format';
 import { mainFindingClass, prefetchClasses, prefetchHeatmaps } from '../lib/heatmap';
 
 export const OPACITIES = [0, 0.3, 0.6, 0.9] as const;
@@ -20,23 +21,6 @@ export const OPACITIES = [0, 0.3, 0.6, 0.9] as const;
 export function defaultClass(s: StudyDetail): number | null {
   return mainFindingClass(s.analysis?.predictions ?? []);
 }
-
-const toolBtn: React.CSSProperties = {
-  height: 36,
-  minWidth: 36,
-  padding: '0 12px',
-  borderRadius: 8,
-  border: '1px solid var(--ms-border-strong)',
-  background: 'var(--ms-surface)',
-  color: 'var(--ms-text)',
-  cursor: 'pointer',
-  font: 'inherit',
-  fontSize: 13,
-  display: 'inline-flex',
-  alignItems: 'center',
-  justifyContent: 'center',
-  gap: 6,
-};
 
 function ToolIcon({ d, circle }: { d: string; circle?: boolean }) {
   return (
@@ -59,86 +43,35 @@ function ToolIcon({ d, circle }: { d: string; circle?: boolean }) {
 
 function Header({ s }: { s: StudyDetail }) {
   const { t } = useTranslation('study');
-  const prev = s.previous;
+  const demographics = [
+    s.patientBirthYear ? t('header.born', { year: s.patientBirthYear }) : null,
+    s.patientSex ? t(`header.sex.${s.patientSex}`) : null,
+  ]
+    .filter(Boolean)
+    .join(', ');
   return (
-    <header
-      style={{
-        display: 'flex',
-        flexWrap: 'wrap',
-        alignItems: 'center',
-        gap: '10px 16px',
-        padding: '14px 24px',
-        background: 'var(--ms-sidebar)',
-        borderBottom: '1px solid var(--ms-border)',
-      }}
-    >
-      <Link
-        to="/"
-        style={{ display: 'flex', alignItems: 'center', gap: 6, textDecoration: 'none', fontWeight: 600 }}
-      >
-        <svg
-          width="16"
-          height="16"
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="2.2"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-          aria-hidden
-        >
-          <path d="M15 6l-6 6 6 6" />
-        </svg>
-        {t('header.back')}
+    <header className="ms-study-head">
+      <Link to="/" className="ms-study-back">
+        ← {t('header.backShort')}
       </Link>
-      <span style={{ width: 1, height: 22, background: 'var(--ms-border-strong)' }} />
-      <div style={{ display: 'flex', flexDirection: 'column', gap: 2, flex: '1 1 320px', minWidth: 0 }}>
-        <h1 style={{ margin: 0, fontWeight: 700, fontSize: 16 }}>
-          {t('header.title', {
-            patient: s.patientName || patientLabel(s.patientCode),
-            number: s.numberLabel,
-            view: viewLabel(s),
-            date: dateTimeLabel(s.studyDate ?? s.receivedAt),
-          })}
-          {s.patientName && (
-            <>
-              {' '}
-              <span className="ms-patient-code" data-testid="patient-code">
-                {patientLabel(s.patientCode)}
-              </span>
-            </>
-          )}
-        </h1>
-        <span style={{ color: 'var(--ms-muted)', fontSize: 12 }} data-testid="study-meta">
-          {sourceLabel(s.source)}
-          {(s.patientSex || s.patientBirthYear) && (
-            <span data-testid="patient-demographics">
-              {' · '}
-              {[
-                s.patientSex ? t(`header.sex.${s.patientSex}`) : null,
-                s.patientBirthYear ? t('header.born', { year: s.patientBirthYear }) : null,
-              ]
-                .filter(Boolean)
-                .join(', ')}
-            </span>
-          )}
-          {' · '}
-          {prev
-            ? t('header.previous', {
-                when: timeLabel(prev.studyDate ?? prev.receivedAt),
-                number: prev.numberLabel,
-              })
-            : t('header.firstImage')}
+      <div className="ms-study-title">
+        <h1>{s.patientName || patientLabel(s.patientCode)}</h1>
+        <span className="ms-study-meta" data-testid="study-meta">
+          {demographics && <span data-testid="patient-demographics">{demographics}</span>}
+          <span>{s.numberLabel}</span>
+          <span>{viewLabel(s)}</span>
+          <span>{dateTimeLabel(s.studyDate ?? s.receivedAt)}</span>
+          {s.patientName && <span data-testid="patient-code">{patientLabel(s.patientCode)}</span>}
         </span>
         {s.note && (
-          <span
-            data-testid="study-note"
-            style={{ color: 'var(--ms-text-soft)', fontSize: 12, overflowWrap: 'anywhere' }}
-          >
+          <span className="ms-study-note" data-testid="study-note">
             {t('header.note', { note: s.note })}
           </span>
         )}
       </div>
+      <span className="ms-study-badge" data-testid="study-risk">
+        <RiskBadge risk={s.risk} status={s.status} />
+      </span>
     </header>
   );
 }
@@ -228,6 +161,92 @@ function HistoryNote({ s }: { s: StudyDetail }) {
   );
 }
 
+type Tab = 'conditions' | 'dynamics' | 'conclusion';
+const TABS: Tab[] = ['conditions', 'dynamics', 'conclusion'];
+const TAB_KEY = 'ms-study-tab';
+
+function storedTab(): Tab {
+  try {
+    const v = window.sessionStorage.getItem(TAB_KEY);
+    return TABS.includes(v as Tab) ? (v as Tab) : 'conditions';
+  } catch {
+    return 'conditions';
+  }
+}
+
+function useStudyTab(): [Tab, (t: Tab) => void] {
+  const [tab, setTab] = useState<Tab>(storedTab);
+  const set = useCallback((next: Tab) => {
+    setTab(next);
+    try {
+      window.sessionStorage.setItem(TAB_KEY, next);
+    } catch {
+      /* вибір діє до перезавантаження */
+    }
+  }, []);
+  return [tab, set];
+}
+
+function changedCount(s: StudyDetail): number {
+  return (s.dynamics?.rows ?? []).filter((r) => r.label !== 'unchanged' && r.label !== 'not_comparable')
+    .length;
+}
+
+function Tabs({ s, tab, onTab }: { s: StudyDetail; tab: Tab; onTab: (t: Tab) => void }) {
+  const { t } = useTranslation('study');
+  const changes = changedCount(s);
+  const disabled = (x: Tab) => x === 'dynamics' && !s.previous;
+  const move = (dir: number) => {
+    const enabled = TABS.filter((x) => !disabled(x));
+    const next = enabled[(enabled.indexOf(tab) + dir + enabled.length) % enabled.length];
+    onTab(next);
+    document.getElementById(`study-tab-${next}`)?.focus();
+  };
+  return (
+    <div
+      role="tablist"
+      aria-label={t('results')}
+      className="ms-ptabs"
+      onKeyDown={(e) => {
+        if (e.key === 'ArrowRight') move(1);
+        else if (e.key === 'ArrowLeft') move(-1);
+      }}
+    >
+      {TABS.map((x) => {
+        const off = disabled(x);
+        const button = (
+          <button
+            key={x}
+            type="button"
+            role="tab"
+            id={`study-tab-${x}`}
+            aria-controls={`study-panel-${x}`}
+            aria-selected={tab === x}
+            aria-disabled={off || undefined}
+            tabIndex={tab === x ? 0 : -1}
+            className="ms-ptab"
+            onClick={() => !off && onTab(x)}
+          >
+            {t(`tabs.${x}`)}
+            {x === 'dynamics' && changes > 0 && (
+              <span className="ms-ptab-count" aria-label={t('tabs.changes', { count: changes })}>
+                {changes}
+              </span>
+            )}
+          </button>
+        );
+        return off ? (
+          <Tooltip key={x} label={t('tabs.noPrevious')} withArrow>
+            {button}
+          </Tooltip>
+        ) : (
+          button
+        );
+      })}
+    </div>
+  );
+}
+
 function ResultsPanel({
   s,
   cls,
@@ -243,38 +262,74 @@ function ResultsPanel({
   const api = useReview(s);
   const r = api.review;
   const editable = Boolean(r?.editable);
+  const [stored, setTab] = useStudyTab();
+  const tab: Tab = stored === 'dynamics' && !s.previous ? 'conditions' : stored;
   return (
     <>
-      {r?.lock && !r.lock.mine && (
-        <LockBanner
-          login={r.lock.login}
-          until={r.lock.until}
-          busy={api.busy}
-          onTakeOver={() => void api.takeOver()}
-        />
-      )}
-      {r && !r.editable && !r.confirmed && !(r.lock && !r.lock.mine) && r.readOnlyReason && (
-        <span style={{ color: 'var(--ms-muted)', fontSize: 13 }}>{t(`readOnly.${r.readOnlyReason}`)}</span>
-      )}
-      {s.newImagesAfterReview && (
-        <NewImagesBanner count={s.newImagesAfterReview.count} at={s.newImagesAfterReview.at} />
-      )}
-      <TriageCard s={s} />
-      <HistoryNote s={s} />
-      <DynamicsCard s={s} />
-      {s.analysis && (
-        <ConditionsList
-          predictions={s.analysis.predictions}
-          noFindingRule={t('common:rules.noFindingCap')}
-          selected={cls}
-          onSelect={onSelect}
-          review={{ verdicts: api.verdicts, editable, onVerdict: api.setVerdict, onComment: api.setComment }}
-        />
-      )}
-      {s.demoTruth && <DemoTruthPanel t={s.demoTruth} />}
-      <Conclusion s={s} api={api} />
+      <div className="ms-panel-top">
+        {r?.lock && !r.lock.mine && (
+          <LockBanner
+            login={r.lock.login}
+            until={r.lock.until}
+            busy={api.busy}
+            onTakeOver={() => void api.takeOver()}
+          />
+        )}
+        {r && !r.editable && !r.confirmed && !(r.lock && !r.lock.mine) && r.readOnlyReason && (
+          <span style={{ color: 'var(--ms-muted)', fontSize: 13 }}>{t(`readOnly.${r.readOnlyReason}`)}</span>
+        )}
+        {s.newImagesAfterReview && (
+          <NewImagesBanner count={s.newImagesAfterReview.count} at={s.newImagesAfterReview.at} />
+        )}
+        <TriageCard s={s} />
+        <HistoryNote s={s} />
+      </div>
+      <Tabs s={s} tab={tab} onTab={setTab} />
+      <div
+        role="tabpanel"
+        id={`study-panel-${tab}`}
+        aria-labelledby={`study-tab-${tab}`}
+        className="ms-panel-body"
+      >
+        {tab === 'conditions' && (
+          <>
+            {s.analysis ? (
+              <ConditionsList
+                predictions={s.analysis.predictions}
+                noFindingRule={t('common:rules.noFindingCap')}
+                selected={cls}
+                onSelect={onSelect}
+                review={{
+                  verdicts: api.verdicts,
+                  editable,
+                  onVerdict: api.setVerdict,
+                  onComment: api.setComment,
+                }}
+              />
+            ) : (
+              <span style={{ color: 'var(--ms-muted)', fontSize: 13 }}>{t('dynamics.afterAnalysis')}</span>
+            )}
+            {s.demoTruth && <DemoTruthPanel t={s.demoTruth} />}
+          </>
+        )}
+        {tab === 'dynamics' && <DynamicsCard s={s} />}
+        {tab === 'conclusion' && <Conclusion s={s} api={api} />}
+      </div>
       <ReviewActions s={s} api={api} heatmap={heatmap} />
     </>
+  );
+}
+
+function OpacityGroup({ value, onChange }: { value: number; onChange: (o: number) => void }) {
+  const { t } = useTranslation('study');
+  return (
+    <div role="group" aria-label={t('heatmap.opacity')} className="ms-seg">
+      {OPACITIES.map((o) => (
+        <button key={o} type="button" aria-pressed={value === o} onClick={() => onChange(o)}>
+          {o === 0 ? t('heatmap.off') : `${Math.round(o * 100)}%`}
+        </button>
+      ))}
+    </div>
   );
 }
 
@@ -314,7 +369,7 @@ export function StudyPage() {
         </div>
         <div
           style={{
-            flex: '0 0 440px',
+            flex: '0 0 420px',
             padding: '18px 20px',
             display: 'flex',
             flexDirection: 'column',
@@ -344,32 +399,29 @@ export function StudyPage() {
 
   const hasMask =
     Boolean(s.analysis) && cls !== null && (!modelDown || Boolean(s.analysis?.heatmapClasses?.includes(cls)));
-  const canCompare = Boolean(s.previous);
-  const showCompare = compare && canCompare;
+  const showCompare = compare && Boolean(s.previous);
+  const mapName =
+    modelDown && !hasMask
+      ? null
+      : selectedPred
+        ? className(selectedPred.name_en)
+        : !s.analysis
+          ? t('heatmap.afterAnalysis')
+          : defaultClass(s) === null
+            ? t('heatmap.noneShown')
+            : t('heatmap.choose');
 
   return (
     <div className="ms-study">
       <Header s={s} />
       <div className="ms-study-body">
         <section aria-label={t('viewer.region')} className="ms-study-viewer">
-          <div
-            role="toolbar"
-            aria-label={t('viewer.tools')}
-            style={{
-              display: 'flex',
-              flexWrap: 'nowrap',
-              overflowX: 'auto',
-              alignItems: 'center',
-              gap: 6,
-              padding: '10px 14px',
-              borderBottom: '1px solid #1C232D',
-            }}
-          >
+          <div role="toolbar" aria-label={t('viewer.tools')} className="ms-viewer-bar">
             <Tooltip label={t('viewer.zoomIn')} withArrow>
               <button
                 type="button"
                 aria-label={t('viewer.zoomIn')}
-                style={toolBtn}
+                className="ms-tool"
                 onClick={() => setView({ ...view, zoom: clampZoom(view.zoom * 1.25) })}
               >
                 <ToolIcon circle d="M20 20l-4-4M11 8v6M8 11h6" />
@@ -379,29 +431,22 @@ export function StudyPage() {
               <button
                 type="button"
                 aria-label={t('viewer.zoomOut')}
-                style={toolBtn}
+                className="ms-tool"
                 onClick={() => setView({ ...view, zoom: clampZoom(view.zoom / 1.25) })}
               >
                 <ToolIcon circle d="M20 20l-4-4M8 11h6" />
               </button>
             </Tooltip>
-            <Tooltip label={t('viewer.panHint')} withArrow multiline w={260}>
-              <span
-                style={{ ...toolBtn, cursor: 'help' }}
-                role="img"
-                aria-label={t('viewer.pan')}
-                tabIndex={0}
-              >
-                <ToolIcon d="M12 3v18M3 12h18M12 3l-3 3M12 3l3 3M12 21l-3-3M12 21l3-3M3 12l3-3M3 12l3 3M21 12l-3-3M21 12l-3 3" />
-              </span>
-            </Tooltip>
+            <button type="button" className="ms-tool" onClick={() => setView(DEFAULT_VIEW)}>
+              {t('viewer.reset')}
+            </button>
             <Popover position="bottom-start" withArrow shadow="md">
               <Popover.Target>
                 <button
                   type="button"
                   aria-label={t('viewer.windowing')}
                   title={t('viewer.windowing')}
-                  className="ms-toggle ms-toggle-tool"
+                  className="ms-tool"
                   data-active={view.brightness !== 1 || view.contrast !== 1 || undefined}
                 >
                   <ToolIcon d="M12 3a9 9 0 1 0 0 18zM12 3a9 9 0 0 1 0 18" />
@@ -441,106 +486,50 @@ export function StudyPage() {
                 type="button"
                 aria-label={t('viewer.invert')}
                 aria-pressed={view.invert}
-                className="ms-toggle ms-toggle-tool"
+                className="ms-tool"
                 onClick={() => setView({ ...view, invert: !view.invert })}
               >
                 <ToolIcon d="M4 4h16v16H4zM4 20L20 4" />
               </button>
             </Tooltip>
-            <Tooltip label={t('viewer.reset')} withArrow>
-              <button
-                type="button"
-                aria-label={t('viewer.reset')}
-                style={toolBtn}
-                onClick={() => setView(DEFAULT_VIEW)}
-              >
-                <ToolIcon d="M4 12a8 8 0 1 0 3-6.2M4 4v4h4" />
-              </button>
-            </Tooltip>
-            {canCompare ? (
+            {s.previous && (
               <Tooltip
                 label={t('viewer.compareHint', {
-                  when: timeLabel(s.previous!.studyDate ?? s.previous!.receivedAt),
-                  number: s.previous!.numberLabel,
+                  when: timeLabel(s.previous.studyDate ?? s.previous.receivedAt),
+                  number: s.previous.numberLabel,
                 })}
                 withArrow
               >
                 <button
                   type="button"
                   aria-pressed={showCompare}
-                  className="ms-toggle ms-toggle-tool"
+                  className="ms-tool"
                   onClick={() => setCompare(!compare)}
                 >
                   {showCompare ? t('viewer.compareClose') : t('viewer.compare')}
                 </button>
               </Tooltip>
-            ) : (
-              <Tooltip label={t('dynamics.noPrevious')}>
+            )}
+            <div className="ms-map-ctl">
+              {mapName === null ? (
                 <span
-                  style={{
-                    ...toolBtn,
-                    color: 'var(--ms-faint)',
-                    cursor: 'not-allowed',
-                    whiteSpace: 'nowrap',
-                  }}
-                  aria-disabled="true"
+                  className="ms-map-name"
+                  data-testid="heatmap-unavailable"
+                  style={{ color: 'var(--ms-high-fg)' }}
                 >
-                  {t('viewer.compare')}
+                  {t('heatmap.modelDown')}
                 </span>
-              </Tooltip>
-            )}
+              ) : (
+                <span className="ms-map-name" data-testid="heatmap-name" title={mapName}>
+                  <span className="ms-visually-hidden">{t('heatmap.label')} </span>
+                  {mapName}
+                </span>
+              )}
+              {mapName !== null && hasMask && <OpacityGroup value={opacity} onChange={setOpacity} />}
+            </div>
           </div>
 
-          <div
-            style={{
-              display: 'flex',
-              flexWrap: 'wrap',
-              alignItems: 'center',
-              gap: '10px 16px',
-              padding: '10px 14px',
-              borderBottom: '1px solid #1C232D',
-              fontSize: 13,
-            }}
-          >
-            <span style={{ color: 'var(--ms-muted)' }}>{t('heatmap.label')}</span>
-            {modelDown && !hasMask ? (
-              <span style={{ fontWeight: 600, color: 'var(--ms-high-fg)' }} data-testid="heatmap-unavailable">
-                {t('heatmap.modelDown')}
-              </span>
-            ) : (
-              <span style={{ fontWeight: 600, color: 'var(--ms-mid-fg)' }}>
-                {selectedPred
-                  ? className(selectedPred.name_en)
-                  : !s.analysis
-                    ? t('heatmap.afterAnalysis')
-                    : defaultClass(s) === null
-                      ? t('heatmap.noneShown')
-                      : t('heatmap.choose')}
-              </span>
-            )}
-            {!modelDown && (
-              <>
-                <span className="ms-heatmap-hint" style={{ color: 'var(--ms-faint)' }}>
-                  {t('heatmap.hint')}
-                </span>
-                <div style={{ flex: 1 }} />
-                <span style={{ color: 'var(--ms-muted)' }}>{t('heatmap.opacity')}</span>
-                {OPACITIES.map((o) => (
-                  <button
-                    key={o}
-                    type="button"
-                    aria-pressed={opacity === o}
-                    onClick={() => setOpacity(o)}
-                    className="ms-toggle"
-                  >
-                    {o === 0 ? t('heatmap.off') : `${Math.round(o * 100)}%`}
-                  </button>
-                ))}
-              </>
-            )}
-          </div>
-
-          <div style={{ flex: 1, display: 'flex', gap: 16, padding: 16, minHeight: 0 }}>
+          <div className="ms-viewer-stage">
             {showCompare && s.previous && (
               <Viewer
                 src={imageUrl(s.previous.id)}

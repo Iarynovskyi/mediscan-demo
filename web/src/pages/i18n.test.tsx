@@ -89,7 +89,7 @@ describe('перемикач у бічному меню', () => {
       { me: enMe },
     );
     renderUi(
-      <Layout live="live">
+      <Layout>
         <div />
       </Layout>,
       { me: enMe },
@@ -109,15 +109,15 @@ describe('множина, числа й дати за мовою', () => {
   it('українська: one / few / many; англійська: one / other', async () => {
     await useLang('uk');
     const t = i18n.getFixedT('uk', 'study');
-    expect(t('conditions.showAll', { count: 1 })).toBe('Показати всі 1 стан');
-    expect(t('conditions.showAll', { count: 3 })).toBe('Показати всі 3 стани');
-    expect(t('conditions.showAll', { count: 14 })).toBe('Показати всі 14 станів');
+    expect(t('tabs.changes', { count: 1 })).toBe('1 зміна');
+    expect(t('tabs.changes', { count: 3 })).toBe('3 зміни');
+    expect(t('tabs.changes', { count: 14 })).toBe('14 змін');
     const now = new Date(2026, 10, 22, 18, 40);
     expect(agoLabel(new Date(2026, 10, 22, 18, 39).toISOString(), now)).toBe('1 хв тому');
     expect(agoLabel(new Date(2026, 10, 22, 16, 30).toISOString(), now)).toBe('2 год тому');
     const en = i18n.getFixedT('en', 'study');
-    expect(en('conditions.showAll', { count: 1 })).toBe('Show all 1 condition');
-    expect(en('conditions.showAll', { count: 14 })).toBe('Show all 14 conditions');
+    expect(en('tabs.changes', { count: 1 })).toBe('1 change');
+    expect(en('tabs.changes', { count: 14 })).toBe('14 changes');
   });
 
   it('дати й числа: uk-UA і en-GB', async () => {
@@ -313,19 +313,25 @@ describe('картка: нагорі всі стани з шаблонного �
     pred({ id: 5, name_en: 'Edema', level: 'unlikely', affects_risk: true, probability: 0.15 }),
   ];
 
-  it('«ймовірно», «можливо» і вплив на ризик: нагорі; «Без патологій» і малоймовірні під «Show all»', async () => {
+  it('усі стани одразу: «ймовірно», «можливо» і вплив на ризик нагорі, решта нижче', async () => {
     await useLang('en');
     renderUi(<ConditionsList predictions={preds} selected={null} onSelect={() => undefined} />, {
       me: me({ locale: 'en' }),
     });
     const top = screen.getAllByTestId(/^condition-/).map((el) => el.dataset.testid);
-    expect(top).toEqual(['condition-0', 'condition-1', 'condition-2', 'condition-5']);
-    await userEvent.click(screen.getByRole('button', { name: 'Show all 6 conditions' }));
-    expect(screen.getAllByTestId(/^condition-/)).toHaveLength(6);
+    expect(top).toEqual([
+      'condition-0',
+      'condition-1',
+      'condition-2',
+      'condition-5',
+      'condition-3',
+      'condition-4',
+    ]);
+    expect(screen.queryByRole('button', { name: /Show all/ })).toBeNull();
   });
 
   it.each(['en', 'uk'] as const)(
-    'ієрархія (%s): затемнення при показаному ателектазі, лише під «Показати всі»; без причини: нагорі',
+    'ієрархія (%s): затемнення при показаному ателектазі нижче головних; без причини: нагорі',
     async (lang) => {
       await useLang(lang);
       const user = me({ locale: lang });
@@ -348,9 +354,9 @@ describe('картка: нагорі всі стани з шаблонного �
       expect(screen.getAllByTestId(/^condition-/).map((el) => el.dataset.testid)).toEqual([
         'condition-1',
         'condition-0',
+        'condition-7',
+        'condition-4',
       ]);
-      await userEvent.click(screen.getByTestId('toggle-all-conditions'));
-      expect(screen.getAllByTestId(/^condition-/)).toHaveLength(4);
       unmount();
 
       const alone = [
@@ -360,11 +366,14 @@ describe('картка: нагорі всі стани з шаблонного �
       renderUi(<ConditionsList predictions={alone} selected={null} onSelect={() => undefined} />, {
         me: user,
       });
-      expect(screen.getAllByTestId(/^condition-/).map((el) => el.dataset.testid)).toEqual(['condition-7']);
+      expect(screen.getAllByTestId(/^condition-/).map((el) => el.dataset.testid)).toEqual([
+        'condition-7',
+        'condition-0',
+      ]);
     },
   );
 
-  it('стан, оцінений лікарем, не ховається', async () => {
+  it('оцінений лікарем і решта станів показані', async () => {
     await useLang('uk');
     renderUi(
       <ConditionsList
@@ -380,7 +389,8 @@ describe('картка: нагорі всі стани з шаблонного �
       />,
     );
     expect(screen.getByTestId('condition-4')).toBeInTheDocument();
-    expect(screen.queryByTestId('condition-3')).not.toBeInTheDocument();
+    expect(screen.getByTestId('condition-3')).toBeInTheDocument();
+    expect(screen.getByTestId('verdict-count')).toHaveTextContent('✓ 1 · ✗ 0');
   });
 });
 

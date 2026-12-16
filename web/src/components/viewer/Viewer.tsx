@@ -1,6 +1,6 @@
 import { useTranslation } from 'react-i18next';
 import { Button, Loader } from '@mantine/core';
-import { useEffect, useId, useRef, useState } from 'react';
+import { useCallback, useEffect, useId, useRef, useState } from 'react';
 
 import { lutTables } from '../../lib/palette';
 
@@ -48,6 +48,15 @@ export function zoomAt(
 
 const [LUT_R, LUT_G, LUT_B, LUT_A] = lutTables();
 
+function pinchOf(points: Map<number, { x: number; y: number }>, r: DOMRect) {
+  const [a, b] = [...points.values()];
+  return {
+    dist: Math.max(1, Math.hypot(a.x - b.x, a.y - b.y)),
+    cx: (a.x + b.x) / 2 - r.left,
+    cy: (a.y + b.y) / 2 - r.top,
+  };
+}
+
 function HeatmapFilter({ id }: { id: string }) {
   return (
     <svg aria-hidden width="0" height="0" style={{ position: 'absolute' }}>
@@ -91,10 +100,19 @@ export function Viewer({ src, alt, maskSrc, maskOpacity = 0, view, onView, capti
   );
   const [dragging, setDragging] = useState(false);
   const drag = useRef<{ x: number; y: number; panX: number; panY: number } | null>(null);
+  const pointers = useRef(new Map<number, { x: number; y: number }>());
+  const pinch = useRef<{ dist: number; cx: number; cy: number } | null>(null);
   const viewRef = useRef(view);
   useEffect(() => {
     viewRef.current = view;
   }, [view]);
+  const apply = useCallback(
+    (v: ViewState) => {
+      viewRef.current = v;
+      onView(v);
+    },
+    [onView],
+  );
 
   useEffect(() => {
     const el = box.current;
@@ -112,11 +130,24 @@ export function Viewer({ src, alt, maskSrc, maskOpacity = 0, view, onView, capti
       const r = el.getBoundingClientRect();
       const v = viewRef.current;
       const next = clampZoom(v.zoom * (e.deltaY < 0 ? 1.15 : 1 / 1.15));
-      onView(zoomAt(v, next, e.clientX - r.left, e.clientY - r.top, { w: r.width, h: r.height }, nat));
+      apply(zoomAt(v, next, e.clientX - r.left, e.clientY - r.top, { w: r.width, h: r.height }, nat));
     };
     el.addEventListener('wheel', onWheel, { passive: false });
     return () => el.removeEventListener('wheel', onWheel);
-  }, [nat, onView]);
+  }, [nat, apply]);
+
+  const release = (id: number) => {
+    pointers.current.delete(id);
+    if (pointers.current.size < 2) pinch.current = null;
+    const [rest] = pointers.current.values();
+    if (rest) {
+      const v = viewRef.current;
+      drag.current = { x: rest.x, y: rest.y, panX: v.panX, panY: v.panY };
+      return;
+    }
+    drag.current = null;
+    setDragging(false);
+  };
 
   const fit = nat && size.w && size.h ? Math.min(size.w / nat.w, size.h / nat.h) : 0;
   const scale = fit * view.zoom;
@@ -175,25 +206,56 @@ export function Viewer({ src, alt, maskSrc, maskOpacity = 0, view, onView, capti
           e.preventDefault();
           onView(f());
         }}
-        style={{ flex: 1, minHeight: 320, cursor: dragging ? 'grabbing' : 'grab', borderRadius: 6 }}
+        style={{
+          flex: 1,
+          minHeight: 320,
+          cursor: dragging ? 'grabbing' : 'grab',
+          borderRadius: 6,
+          touchAction: 'none',
+        }}
         onPointerDown={(e) => {
-          (e.target as HTMLElement).setPointerCapture?.(e.pointerId);
-          drag.current = { x: e.clientX, y: e.clientY, panX: view.panX, panY: view.panY };
+          if (e.pointerType === 'mouse' && e.button !== 0) return;
+          try {
+            e.currentTarget.setPointerCapture(e.pointerId);
+          } catch {
+            /* вказівник уже відпущено */
+          }
+          pointers.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
+          if (pointers.current.size === 2) {
+            drag.current = null;
+            pinch.current = pinchOf(pointers.current, e.currentTarget.getBoundingClientRect());
+            return;
+          }
+          const v = viewRef.current;
+          drag.current = { x: e.clientX, y: e.clientY, panX: v.panX, panY: v.panY };
           setDragging(true);
         }}
         onPointerMove={(e) => {
+          if (!pointers.current.has(e.pointerId)) return;
+          pointers.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
+          const p = pinch.current;
+          if (p && pointers.current.size >= 2 && nat) {
+            const r = e.currentTarget.getBoundingClientRect();
+            const next = pinchOf(pointers.current, r);
+            const v = viewRef.current;
+            const zoomed = zoomAt(
+              v,
+              clampZoom((v.zoom * next.dist) / p.dist),
+              next.cx,
+              next.cy,
+              { w: r.width, h: r.height },
+              nat,
+            );
+            apply({ ...zoomed, panX: zoomed.panX + next.cx - p.cx, panY: zoomed.panY + next.cy - p.cy });
+            pinch.current = next;
+            return;
+          }
           const d = drag.current;
           if (!d) return;
-          onView({ ...viewRef.current, panX: d.panX + e.clientX - d.x, panY: d.panY + e.clientY - d.y });
+          apply({ ...viewRef.current, panX: d.panX + e.clientX - d.x, panY: d.panY + e.clientY - d.y });
         }}
-        onPointerUp={() => {
-          drag.current = null;
-          setDragging(false);
-        }}
-        onPointerCancel={() => {
-          drag.current = null;
-          setDragging(false);
-        }}
+        onPointerUp={(e) => release(e.pointerId)}
+        onPointerCancel={(e) => release(e.pointerId)}
         onDoubleClick={() => onView({ ...view, zoom: 1, panX: 0, panY: 0 })}
       >
         <div

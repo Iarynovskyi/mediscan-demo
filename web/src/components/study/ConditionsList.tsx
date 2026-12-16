@@ -1,19 +1,12 @@
 import { TextInput, Tooltip } from '@mantine/core';
-import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import type { Prediction, VerdictValue } from '../../api/types';
 import { className, levelLabel, levelOf, pct } from '../../lib/format';
 import { displayOrder, isMain } from '../../lib/heatmap';
 import { levelNoteText } from '../../lib/rules';
-import { LevelBadge, LowAccuracyBadge } from '../badges';
+import { LowAccuracyBadge } from '../badges';
 import type { DraftVerdict } from './useReview';
-
-const BAR: Record<string, string> = {
-  likely: 'var(--ms-bar-likely)',
-  possible: 'var(--ms-bar-possible)',
-  unlikely: 'var(--ms-bar-unlikely)',
-};
 
 export interface VerdictProps {
   verdicts: Map<number, DraftVerdict>;
@@ -47,18 +40,13 @@ function VoteButton({
       disabled={disabled}
       onClick={onClick}
       title={label}
+      className="ms-vote"
+      data-on={on || undefined}
       style={{
-        width: 34,
-        height: 34,
-        flex: '0 0 34px',
-        borderRadius: 8,
-        cursor: disabled ? 'default' : 'pointer',
-        display: 'flex',
-        alignItems: 'center',
-        justifyContent: 'center',
         background: on ? bg : 'transparent',
         color: on ? fg : 'var(--ms-faint)',
-        border: `1px solid ${on ? fg : 'var(--ms-border-strong)'}`,
+        borderColor: on ? fg : 'var(--ms-border-strong)',
+        cursor: disabled ? 'default' : 'pointer',
         opacity: disabled && !on ? 0.45 : 1,
       }}
     >
@@ -94,6 +82,12 @@ function VoteButton({
   );
 }
 
+const LEVEL_COLOR = {
+  likely: 'var(--ms-high-fg)',
+  possible: 'var(--ms-mid-fg)',
+  unlikely: 'var(--ms-faint)',
+} as const;
+
 export function ConditionsList({
   predictions,
   selected,
@@ -108,36 +102,34 @@ export function ConditionsList({
   review?: VerdictProps;
 }) {
   const { t } = useTranslation('study');
-  const [all, setAll] = useState(false);
-  const sorted = [...predictions].sort(displayOrder);
-  const main = sorted.filter(isMain);
-  const shown = all ? sorted : sorted.filter((p) => isMain(p) || review?.verdicts.has(p.id));
+  const ordered = [...predictions].sort(displayOrder);
+  const sorted = [...ordered.filter(isMain), ...ordered.filter((p) => !isMain(p))];
   const rated = review ? [...review.verdicts.values()] : [];
   const legend = [t('conditions.probabilityHint'), noFindingRule].filter(Boolean).join(' ');
   return (
-    <section aria-label={t('conditions.region')} style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-      <div style={{ display: 'flex', alignItems: 'baseline', gap: 8, flexWrap: 'wrap' }}>
-        <h2 style={{ margin: 0, fontSize: 15, fontWeight: 700 }}>{t('conditions.title')}</h2>
-        <Tooltip label={legend} multiline w={320} withArrow>
-          <span className="ms-info" data-testid="level-legend" tabIndex={0}>
-            <span aria-hidden>i</span>
-            <span className="ms-visually-hidden">{legend}</span>
-          </span>
-        </Tooltip>
-        <span style={{ flex: 1 }} />
-        {review && rated.length > 0 && (
-          <span style={{ color: 'var(--ms-muted)', fontSize: 12 }} data-testid="verdict-count">
-            ✓ {rated.filter((v) => v.verdict === 'agree').length} · ✗{' '}
-            {rated.filter((v) => v.verdict === 'disagree').length}
-          </span>
-        )}
-      </div>
-      {!all && main.length === 0 && (
-        <span style={{ color: 'var(--ms-muted)', fontSize: 13 }} data-testid="no-main-findings">
-          {t('conditions.noMain')}
+    <section aria-label={t('conditions.region')} className="ms-conds">
+      <div className="ms-conds-head">
+        <span>
+          {t('conditions.col.state')}
+          <Tooltip label={legend} multiline w={320} withArrow>
+            <span className="ms-info" data-testid="level-legend" tabIndex={0}>
+              <span aria-hidden>i</span>
+              <span className="ms-visually-hidden">{legend}</span>
+            </span>
+          </Tooltip>
         </span>
-      )}
-      {shown.map((p) => {
+        <span>{t('conditions.col.level')}</span>
+        <span>%</span>
+        <span
+          style={{ textAlign: 'right' }}
+          data-testid={review && rated.length > 0 ? 'verdict-count' : undefined}
+        >
+          {review && rated.length > 0
+            ? `✓ ${rated.filter((v) => v.verdict === 'agree').length} · ✗ ${rated.filter((v) => v.verdict === 'disagree').length}`
+            : ''}
+        </span>
+      </div>
+      {sorted.map((p) => {
         const level = levelOf(p);
         const on = p.id === selected;
         const v = review?.verdicts.get(p.id);
@@ -152,11 +144,13 @@ export function ConditionsList({
         const probHint = relative
           ? t('common:relative.hint', { pct: pct(p.probability), prev: pct(p.prevalence ?? 0) })
           : t('conditions.probabilityHint');
+        const reassuring = p.name_en === 'No Finding' && level !== 'unlikely';
         return (
-          <div key={p.id} style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
-            <div data-testid={`condition-${p.id}`} className="ms-select-card" data-selected={on || undefined}>
+          <div key={p.id} className="ms-cond-wrap">
+            <div data-testid={`condition-${p.id}`} className="ms-cond" data-selected={on || undefined}>
               <button
                 type="button"
+                className="ms-cond-main"
                 aria-pressed={on}
                 aria-label={t('conditions.buttonLabel', {
                   name,
@@ -166,24 +160,12 @@ export function ConditionsList({
                 })}
                 aria-describedby={note ? `level-note-${p.id}` : undefined}
                 onClick={() => onSelect(p.id)}
-                style={{
-                  flex: 1,
-                  minWidth: 0,
-                  display: 'flex',
-                  flexDirection: 'column',
-                  gap: 6,
-                  background: 'transparent',
-                  border: 0,
-                  padding: 0,
-                  color: 'inherit',
-                  font: 'inherit',
-                  textAlign: 'left',
-                  cursor: 'pointer',
-                }}
               >
-                <span style={{ display: 'flex', alignItems: 'center', gap: 8, width: '100%', minWidth: 0 }}>
-                  <span style={{ fontWeight: 600, minWidth: 0, overflowWrap: 'anywhere' }}>{name}</span>
-                  <LevelBadge level={level} reassuring={p.name_en === 'No Finding'} />
+                <span className="ms-cond-name">
+                  <span className="ms-cond-text" title={name}>
+                    {name}
+                  </span>
+                  {p.low_accuracy && <LowAccuracyBadge auroc={p.auroc} source={p.auroc_source} compact />}
                   {note && (
                     <Tooltip label={note} multiline w={300} withArrow>
                       <span data-testid="level-note" className="ms-info">
@@ -194,45 +176,26 @@ export function ConditionsList({
                       </span>
                     </Tooltip>
                   )}
-                  <span style={{ flex: 1 }} />
-                  <Tooltip label={probHint} multiline w={300} withArrow>
-                    <span
-                      data-testid={relText ? 'relative' : 'probability'}
-                      style={{
-                        color: relText ? 'var(--ms-mid-fg)' : 'var(--ms-faint)',
-                        fontSize: relText ? 12 : 11,
-                        cursor: 'help',
-                        whiteSpace: 'nowrap',
-                      }}
-                    >
-                      {relText ?? pct(p.probability)}
-                    </span>
-                  </Tooltip>
                 </span>
                 <span
-                  style={{
-                    display: 'block',
-                    height: 4,
-                    background: 'var(--ms-border)',
-                    borderRadius: 2,
-                    width: '100%',
-                  }}
+                  className="ms-cond-level"
+                  data-level={level}
+                  style={{ color: reassuring ? 'var(--ms-low-fg)' : LEVEL_COLOR[level] }}
                 >
-                  <span
-                    style={{
-                      display: 'block',
-                      height: 4,
-                      borderRadius: 2,
-                      width: `${Math.round(p.probability * 100)}%`,
-                      background:
-                        p.name_en === 'No Finding' && level !== 'unlikely' ? 'var(--ms-low-fg)' : BAR[level],
-                    }}
-                  />
+                  {levelLabel(level)}
                 </span>
-                {p.low_accuracy && <LowAccuracyBadge auroc={p.auroc} source={p.auroc_source} />}
+                <Tooltip label={probHint} multiline w={300} withArrow>
+                  <span
+                    className="ms-cond-pct"
+                    data-testid={relText ? 'relative' : 'probability'}
+                    style={relText ? { color: 'var(--ms-mid-fg)' } : undefined}
+                  >
+                    {relText ?? pct(p.probability)}
+                  </span>
+                </Tooltip>
               </button>
               {review && (
-                <>
+                <span className="ms-cond-votes">
                   <VoteButton
                     kind="agree"
                     name={name}
@@ -247,45 +210,23 @@ export function ConditionsList({
                     disabled={!review.editable}
                     onClick={() => review.onVerdict(p.id, 'disagree')}
                   />
-                </>
+                </span>
               )}
             </div>
             {review && v?.verdict === 'disagree' && (
               <TextInput
                 aria-label={t('verdict.commentAria', { name })}
-                label={t('verdict.commentLabel')}
                 placeholder={t('verdict.commentPlaceholder')}
                 value={v.comment}
                 readOnly={!review.editable}
                 maxLength={500}
+                size="xs"
                 onChange={(e) => review.onComment(p.id, e.currentTarget.value)}
-                styles={{ label: { fontSize: 12, color: 'var(--ms-muted)', fontWeight: 400 } }}
-                style={{ paddingLeft: 10 }}
               />
             )}
           </div>
         );
       })}
-      {sorted.length > main.length && (
-        <button
-          type="button"
-          onClick={() => setAll(!all)}
-          aria-expanded={all}
-          data-testid="toggle-all-conditions"
-          style={{
-            alignSelf: 'flex-start',
-            background: 'transparent',
-            border: 0,
-            color: 'var(--ms-link)',
-            font: 'inherit',
-            fontSize: 13,
-            cursor: 'pointer',
-            padding: '4px 0',
-          }}
-        >
-          {all ? t('conditions.collapse') : t('conditions.showAll', { count: sorted.length })}
-        </button>
-      )}
     </section>
   );
 }

@@ -2,8 +2,8 @@ import { Tooltip } from '@mantine/core';
 import type { CSSProperties } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import type { AccuracySource, DynamicsLabel, Level, Risk, StudyStatus } from '../api/types';
-import { levelLabel, num } from '../lib/format';
+import type { AccuracySource, DynamicsLabel, Risk, StudyStatus } from '../api/types';
+import { num } from '../lib/format';
 
 type Tone = 'high' | 'mid' | 'low' | 'unrel' | 'neutral' | 'new';
 
@@ -45,28 +45,14 @@ export function RiskBadge({ risk, status }: { risk: Risk | null; status: StudySt
   );
 }
 
-const LEVEL_TONE: Record<Level, Tone> = { likely: 'high', possible: 'mid', unlikely: 'neutral' };
-
-export function LevelBadge({ level, reassuring = false }: { level: Level; reassuring?: boolean }) {
-  useTranslation();
-  const t = reassuring && level !== 'unlikely' ? 'low' : LEVEL_TONE[level];
-  return (
-    <span
-      className="ms-tag"
-      data-tone={t}
-      style={{ ...tone(t), fontWeight: level === 'unlikely' ? 400 : 700, fontSize: 13 }}
-    >
-      {levelLabel(level)}
-    </span>
-  );
-}
-
 export function LowAccuracyBadge({
   auroc,
   source,
+  compact = false,
 }: {
   auroc: number | null | undefined;
   source: AccuracySource | null | undefined;
+  compact?: boolean;
 }) {
   const { t } = useTranslation('study');
   const hint = t('lowAccuracy.hint', {
@@ -78,10 +64,12 @@ export function LowAccuracyBadge({
       <span
         className="ms-tag"
         data-testid="low-accuracy"
-        style={{ ...tone('unrel'), fontSize: 11, cursor: 'help', alignSelf: 'flex-start' }}
+        style={{ ...tone('unrel'), fontSize: 11, cursor: 'help', flex: 'none' }}
       >
-        {t('lowAccuracy.badge')}
-        <span className="ms-visually-hidden">: {hint}</span>
+        {compact ? <span aria-hidden>!</span> : t('lowAccuracy.badge')}
+        <span className="ms-visually-hidden">
+          {compact ? t('lowAccuracy.badge') : ''}: {hint}
+        </span>
       </span>
     </Tooltip>
   );

@@ -1,17 +1,5 @@
 {
   "and": " and ",
-  "riskReason": {
-    "high": "Priority: {{parts}}.",
-    "criticalLikely": "critical condition “likely”: {{list}}",
-    "strong": "probability ≥ {{high}}: {{list}}",
-    "criticalPossible": "critical condition “possible”: {{list}} (these are never deferred)",
-    "likelyNonCritical": "“likely”, but non-critical and below {{high}}: {{list}}",
-    "mid": "There is {{parts}}, hence “Review”.",
-    "midDeferrable": "The score is below the “can wait” threshold, but there is {{parts}}, hence “Review”.",
-    "hiddenPossible": "a condition: {{list}}",
-    "hidden": " (above the sorting threshold but below the display threshold)",
-    "generalStrong": "a general sign with probability ≥ {{high}} (on its own not “Priority”): {{list}}"
-  },
   "levelNote": {
     "none": "Not above “possible” because a possible pathology was found.",
     "possible_one": "Not above “possible” because a possible pathology was found: {{list}}.",
@@ -37,53 +25,43 @@
     },
     "region": "Changes",
     "noPrevious": "This patient has no previous images.",
-    "title": "Changes since {{when}} ({{number}})",
+    "title": "Compared with {{when}} ({{number}})",
     "previousNotAnalyzed": "The previous image has not been analysed yet.",
     "afterAnalysis": "Will appear after the analysis.",
     "warning": {
-      "different_views": "Different views (AP/PA): comparing the size of the heart and mediastinum is not valid"
+      "different_views": "Different views ({{before}} → {{now}}): heart and mediastinum size are not comparable."
     },
-    "views": " (was {{before}}, now {{now}}).",
     "previousUnreliable": "The previous image is unreliable, the comparison is for reference only.",
-    "noChanges": "No significant changes in probabilities.",
-    "onlyChanges": "Changes only",
-    "all_one": "All {{count}} condition",
-    "all_few": "All {{count}} conditions",
-    "all_many": "All {{count}} conditions",
-    "all_other": "All {{count}} conditions",
-    "note": "Probabilities are compared, not the images. The ±15 p.p. change threshold is a rule of thumb."
+    "col": {
+      "state": "Condition",
+      "change": "Before → now",
+      "label": "Change"
+    }
   },
   "triage": {
     "region": "Triage",
     "failed": "Analysis failed",
     "failedText": "{{error}}. Review the image manually.",
     "analyzing": "The image was received and is being analysed. The result will appear by itself.",
-    "threshold": "“Can wait” threshold {{threshold}}.",
-    "thresholdSens": "“Can wait” threshold {{threshold}} (sensitivity {{sens}}).",
     "noClearFindings": "No obvious findings, but a normal study is not confirmed.",
     "severe": " (critical)",
     "checkXray": "Check that this is a chest X-ray. The analysis was run.",
-    "modelDown": "Analysis is temporarily unavailable and will start once the service is back. The image can be viewed now.",
-    "why": "Why?"
+    "modelDown": "Analysis is temporarily unavailable and will start once the service is back. The image can be viewed now."
   },
   "conditions": {
     "region": "Conditions",
-    "title": "Conditions",
     "probabilityHint": "Calibrated probability. “Likely” from 50%. “Possible” is above the display threshold for this condition but below 50%. For rare conditions 15-30% is already well above the usual frequency.",
     "buttonLabel": "{{name}}: {{level}}, {{pct}}{{low}}. Show heatmap",
     "lowAccuracyAria": ", low accuracy",
-    "noMain": "No conditions that affect the risk and no “likely” ones.",
-    "collapse": "Show main only",
-    "showAll_one": "Show all {{count}} condition",
-    "showAll_few": "Show all {{count}} conditions",
-    "showAll_many": "Show all {{count}} conditions",
-    "showAll_other": "Show all {{count}} conditions"
+    "col": {
+      "state": "Condition",
+      "level": "Level"
+    }
   },
   "verdict": {
     "agree": "Agree",
     "disagree": "Disagree",
     "commentAria": "Comment: {{name}}",
-    "commentLabel": "Why do you disagree? (optional)",
     "commentPlaceholder": "For example: this is not a pneumothorax but a skin fold"
   },
   "demoTruth": {
@@ -107,22 +85,9 @@
     "noModelText": "No text was generated.",
     "contradicts": "Contradicts the classifier: {{list}} (“likely”)",
     "tabTemplate": "Template conclusion",
-    "tabModel": "Automatic report (EN)",
+    "tabModel": "Model draft",
     "noText": "No text.",
-    "flagged_one": " {{count}} sentence contradicting the classifier is highlighted.",
-    "flagged_few": " {{count}} sentences contradicting the classifier are highlighted.",
-    "flagged_many": " {{count}} sentences contradicting the classifier are highlighted.",
-    "flagged_other": " {{count}} sentences contradicting the classifier are highlighted.",
-    "removed_one": " Removed {{count}} ({{reasons}}).",
-    "removed_few": " Removed {{count}} ({{reasons}}).",
-    "removed_many": " Removed {{count}} ({{reasons}}).",
-    "removed_other": " Removed {{count}} ({{reasons}}).",
-    "removedReason": {
-      "comparison": "comparison with a previous image",
-      "inconsistent": "contradicts the classifier"
-    },
     "doctor": "Physician’s conclusion",
-    "doctorHint": "The initial text is the template in {{lang}}. Edit or add to it",
     "doctorPlaceholder": "Edit or add to the conclusion",
     "rejectedInText": "The conclusion mentions a condition you disagreed with: {{list}}. You edited the text manually, so it does not change by itself, correct it if needed.",
     "confirmed": "Confirmed by physician {{login}} at {{time}}. The study stays in the list with the status “Reviewed”.",
@@ -144,7 +109,7 @@
     "placeholder": "For example: refining the conclusion after a consultation"
   },
   "pdf": {
-    "export": "Export PDF",
+    "export": "PDF",
     "afterConfirm": "The PDF is available once there is an analysis result or a confirmed conclusion",
     "lang": {
       "en": "PDF: English",
@@ -165,15 +130,13 @@
   "results": "Results",
   "header": {
     "back": "Worklist",
-    "title": "Patient {{patient}} · study {{number}} · {{view}} · {{date}}",
-    "previous": "previous image: {{when}} ({{number}})",
-    "firstImage": "the patient’s first image",
     "sex": {
       "F": "female",
       "M": "male"
     },
     "born": "born {{year}}",
-    "note": "Note: {{note}}"
+    "note": "Note: {{note}}",
+    "backShort": "List"
   },
   "lock": {
     "text": "(until {{time}}). You see the card in read-only mode.",
@@ -198,8 +161,6 @@
     "tools": "Viewer tools",
     "zoomIn": "Zoom in",
     "zoomOut": "Zoom out",
-    "pan": "Pan: drag the image",
-    "panHint": "Drag the image with the mouse, scroll to zoom, double-click to fit",
     "windowing": "Brightness / contrast",
     "brightness": "Brightness {{pct}}%",
     "brightnessAria": "Brightness",
@@ -222,21 +183,27 @@
     "maskRetry": "Try again"
   },
   "heatmap": {
-    "label": "Heatmap:",
+    "label": "Map:",
     "choose": "choose a condition",
     "afterAnalysis": "after analysis",
-    "hint": "(click a condition on the right)",
     "opacity": "Overlay",
     "off": "Off",
     "modelDown": "The heatmap is temporarily unavailable",
     "noneShown": "No findings at the “possible” or “likely” level, no heatmap added"
   },
-  "riskShort": {
-    "critical": "Likely critical condition: {{list}}.",
-    "strong": "High probability: {{list}}.",
-    "criticalPossible": "Possible critical condition: {{list}}.",
-    "likely": "Likely finding: {{list}}.",
-    "general": "Strong general sign: {{list}}.",
-    "possible": "Possible finding: {{list}}."
+  "why": {
+    "title": "Why “{{risk}}”",
+    "nothing": "No signs of pathology found.",
+    "noCritical": "No critical conditions found."
+  },
+  "tabs": {
+    "conditions": "Conditions",
+    "dynamics": "Dynamics",
+    "conclusion": "Report",
+    "noPrevious": "No previous images",
+    "changes_one": "{{count}} change",
+    "changes_few": "{{count}} changes",
+    "changes_many": "{{count}} changes",
+    "changes_other": "{{count}} changes"
   }
 }

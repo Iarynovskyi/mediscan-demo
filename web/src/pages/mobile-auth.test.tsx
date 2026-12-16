@@ -50,7 +50,6 @@ describe('«Без патологій · можливо · 60 %»: чому не
     );
     renderStudy({ ...d, analysis: { ...d.analysis!, predictions: preds } });
     const list = await screen.findByRole('region', { name: 'Стани' });
-    await userEvent.click(within(list).getByText('Показати всі 14 станів'));
     const btn = within(list).getByRole('button', { name: /^Без патологій: можливо, 60%/ });
     expect(btn).toHaveAccessibleDescription(NOTE);
     const row = btn.closest('[data-testid^="condition-"]') as HTMLElement;
@@ -121,10 +120,8 @@ describe('проєкція «визначити автоматично»', () =>
     expect(document.body).not.toHaveTextContent('проєкція не вказана');
   });
 
-  it('картка: «фронтальна (авто)» у заголовку', async () => {
+  it('картка: «фронтальна (авто)» у рядку під іменем', async () => {
     renderStudy(detail({ viewPosition: null, viewCode: 'frontal_auto' }));
-    expect(
-      await screen.findByRole('heading', { name: /Пацієнт П-\d+ · дослідження №\d+ · фронтальна \(авто\)/ }),
-    ).toBeInTheDocument();
+    expect(await screen.findByTestId('study-meta')).toHaveTextContent(/№\d+.*фронтальна \(авто\)/);
   });
 });
