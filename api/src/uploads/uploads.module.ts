@@ -2,6 +2,9 @@ import { Module } from '@nestjs/common';
 import { MulterModule } from '@nestjs/platform-express';
 
 import { APP_CONFIG, type AppConfig } from '../config/config';
+import { DraftsService } from '../handoff/drafts.service';
+import { CaptureController, DraftsController, HandoffController } from '../handoff/handoff.controller';
+import { HandoffService } from '../handoff/handoff.service';
 import { UploadErrorsFilter, UploadsController } from './uploads.controller';
 import { MAX_FILES, UploadsService } from './uploads.service';
 
@@ -14,7 +17,8 @@ import { MAX_FILES, UploadsService } from './uploads.service';
       }),
     }),
   ],
-  controllers: [UploadsController],
-  providers: [UploadsService, UploadErrorsFilter],
+  controllers: [UploadsController, HandoffController, CaptureController, DraftsController],
+  providers: [UploadsService, UploadErrorsFilter, HandoffService, DraftsService],
+  exports: [HandoffService, DraftsService],
 })
 export class UploadsModule {}

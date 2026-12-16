@@ -140,7 +140,11 @@
       "stats_exported": "statistics export",
       "audit_exported": "audit log export",
       "upload_rate_limited": "upload limit reached",
-      "study_expired": "removed after the retention period"
+      "study_expired": "removed after the retention period",
+      "handoff_created": "phone QR code created",
+      "phone_connected": "phone connected",
+      "phone_disconnected": "phone disconnected",
+      "phone_photo_sent": "photo sent from phone"
     },
     "title": "Audit log",
     "csv": "Export CSV",

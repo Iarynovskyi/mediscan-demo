@@ -140,7 +140,11 @@
       "stats_exported": "експорт статистики",
       "audit_exported": "експорт журналу",
       "upload_rate_limited": "досягнуто ліміту завантажень",
-      "study_expired": "видалено після строку зберігання"
+      "study_expired": "видалено після строку зберігання",
+      "handoff_created": "створено QR для телефона",
+      "phone_connected": "телефон підключено",
+      "phone_disconnected": "телефон відключено",
+      "phone_photo_sent": "фото надіслано з телефона"
     },
     "title": "Журнал дій",
     "csv": "Експорт CSV",

@@ -20,6 +20,7 @@ import { WorklistPage } from './pages/WorklistPage';
 const StudyPage = lazy(() => import('./pages/StudyPage').then((m) => ({ default: m.StudyPage })));
 const StatsPage = lazy(() => import('./pages/StatsPage').then((m) => ({ default: m.StatsPage })));
 const AdminPage = lazy(() => import('./pages/AdminPage').then((m) => ({ default: m.AdminPage })));
+const ConnectPage = lazy(() => import('./pages/ConnectPage').then((m) => ({ default: m.ConnectPage })));
 const MobilePage = lazy(() => import('./pages/MobilePage').then((m) => ({ default: m.MobilePage })));
 
 function Lazy({ children }: { children: ReactNode }) {
@@ -156,6 +157,14 @@ export function AppRoutes() {
   return (
     <Routes>
       <Route path="/login" element={<LoginPage />} />
+      <Route
+        path="/m/connect"
+        element={
+          <Lazy>
+            <ConnectPage />
+          </Lazy>
+        }
+      />
       <Route
         path="/change-password"
         element={

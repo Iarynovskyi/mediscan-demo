@@ -57,7 +57,19 @@ const PNG = (name = 'chest.png', size = 3) => new File([new Uint8Array(size)], n
 
 function renderUpload(routes: Record<string, unknown> = {}, who = tech()) {
   const fn = mockFetch(
-    { '/api/uploads/config': CONFIG, '/api/uploads': [], '/api/patients': [], ...routes },
+    {
+      '/api/uploads/config': CONFIG,
+      '/api/uploads': [],
+      '/api/patients': [],
+      '/api/drafts': [],
+      'POST /api/handoff': {
+        id: 'h1',
+        token: 'T'.repeat(43),
+        expiresAt: new Date(Date.now() + 120_000).toISOString(),
+      },
+      '/api/handoff/h1': { id: 'h1', state: 'waiting', expiresAt: '', device: null, connectedAt: null },
+      ...routes,
+    },
     { me: who },
   );
   renderUi(
@@ -76,16 +88,14 @@ const ok = (id: string, over: Partial<Upload> = {}) => ({
 });
 
 describe('сторінка «Завантаження»: чернетки', () => {
-  it('QR-код на <origin>/m (не на адресу API), інструкція у 2 кроки', async () => {
+  it('вікно «Сфотографувати телефоном»: інструкція у 2 кроки, запасний шлях через /m', async () => {
     renderUpload();
     await userEvent.click(await screen.findByRole('button', { name: 'Сфотографувати телефоном' }));
     const modal = await screen.findByTestId('phone-camera-modal');
-    const url = `${window.location.origin}/m`;
-    expect(within(modal).getByTestId('mobile-url')).toHaveTextContent(url);
-    expect(within(modal).getByRole('img', { name: `QR-код: ${url}` })).toBeInTheDocument();
+    expect(await within(modal).findByText('Відскануйте QR-код камерою телефона.')).toBeInTheDocument();
+    expect(modal).toHaveTextContent('Телефон відкриє камеру без логіна й пароля');
+    expect(within(modal).getByTestId('mobile-url')).toHaveTextContent(`${window.location.origin}/m`);
     expect(modal).not.toHaveTextContent('onrender.com');
-    expect(modal).toHaveTextContent('Відскануйте QR-код камерою телефона.');
-    expect(modal).toHaveTextContent('Увійдіть як лаборант (lab): відкриється камера.');
     expect(screen.getByText('Як сфотографувати екран')).toBeInTheDocument();
   });
 

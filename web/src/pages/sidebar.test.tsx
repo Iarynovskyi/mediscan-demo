@@ -73,6 +73,30 @@ describe('бічна панель', () => {
     vi.unstubAllGlobals();
   });
 
+  it('шеврон угорі біля логотипа; розгорнута панель: меню профілю акордеоном усередині, згорнута: збоку', async () => {
+    await i18n.changeLanguage('uk');
+    vi.stubGlobal('innerWidth', 1440);
+    renderLayout(OK);
+    const nav = screen.getByRole('navigation', { name: 'Головне меню' });
+    const toggle = screen.getByTestId('nav-toggle');
+    expect(toggle.closest('.ms-nav-head')).toContainElement(screen.getByTestId('nav-home'));
+    const user = screen.getByTestId('user-menu-button');
+    await userEvent.click(user);
+    const menu = screen.getByTestId('user-menu');
+    expect(nav).toContainElement(menu);
+    expect(menu).toHaveAttribute('role', 'region');
+    expect(user).toHaveAttribute('aria-controls', menu.id);
+    expect(within(menu).getByRole('button', { name: 'Змінити пароль' })).toBeInTheDocument();
+    await userEvent.keyboard('{Escape}');
+    expect(screen.queryByTestId('user-menu')).toBeNull();
+
+    await userEvent.click(toggle);
+    await userEvent.click(screen.getByTestId('user-menu-button'));
+    const pop = await screen.findByTestId('user-menu');
+    expect(pop).toHaveAttribute('role', 'dialog');
+    vi.unstubAllGlobals();
+  });
+
   it('планшет (< 1200 px): згорнута за замовчуванням; сховище недоступне: без помилок', async () => {
     vi.stubGlobal('innerWidth', 1024);
     vi.spyOn(Storage.prototype, 'getItem').mockImplementation(() => {

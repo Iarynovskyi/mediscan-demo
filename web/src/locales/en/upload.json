@@ -62,7 +62,7 @@
   "recentEmpty": "Your uploads and their analysis status will appear here.",
   "phone": {
     "title": "Take a photo with a phone",
-    "scan": "Phone photos go for analysis after “Send” and appear under “Sent”.",
+    "scan": "Point your phone at the QR code: it becomes a camera for this computer without signing in. Photos appear here, in the queue below.",
     "unreachable": "A phone will not open this address",
     "localhost": "The address points to this computer (localhost). Open the demo at its Vercel address and the code will point there.",
     "noHttps": "Without HTTPS the phone browser will not open the camera.",
@@ -73,7 +73,18 @@
     "button": "Use phone camera",
     "modalTitle": "Phone camera",
     "step1": "Scan the QR code with the phone camera.",
-    "step2": "Sign in as lab technician (lab): the camera opens."
+    "step2": "The phone opens the camera without a login or password: it can only send images here.",
+    "connectedShort": "Phone connected",
+    "validFor": "Code valid for {{time}}",
+    "expired": "The code has expired. Create a new one.",
+    "disconnected": "Phone disconnected.",
+    "connected": "Phone connected",
+    "connectedHint": "Photos from the phone appear in the queue on this page. Fill in the patient details and press “Send for analysis”.",
+    "disconnect": "Disconnect",
+    "newCode": "New code",
+    "fallback": "Fallback: open {{url}} on the phone and sign in.",
+    "draftName": "Photo {{time}}",
+    "fromPhone": "from phone"
   },
   "checkXray": "Check that this is an X-ray",
   "demoLimits": "Demo limit: {{left}} of {{max}} images left this hour. Uploaded images are removed after {{days}} days.",

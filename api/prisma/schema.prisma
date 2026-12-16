@@ -31,13 +31,13 @@ enum Risk {
 }
 
 model StoredObject {
-  id          String   @id @default(uuid()) @db.Uuid
-  key         String   @unique
-  sizeBytes   Int      @map("size_bytes")
+  id          String       @id @default(uuid()) @db.Uuid
+  key         String       @unique
+  sizeBytes   Int          @map("size_bytes")
   sha256      String
-  contentType String   @map("content_type")
-  createdAt   DateTime @default(now()) @map("created_at")
-  studyImage  Study?   @relation("StudyImage")
+  contentType String       @map("content_type")
+  createdAt   DateTime     @default(now()) @map("created_at")
+  studyImage  Study?       @relation("StudyImage")
   heatmaps    Heatmap[]
   reports     ReportFile[]
 
@@ -45,49 +45,49 @@ model StoredObject {
 }
 
 model Patient {
-  id        String   @id @default(uuid()) @db.Uuid
-  code      String   @unique @default(dbgenerated("'П-' || lpad(nextval('patient_code_seq')::text, 4, '0')"))
-  idHash    String   @unique @map("id_hash")
-  opaqueId  String?  @unique @map("opaque_id")
-  sex       String?
-  birthYear Int?     @map("birth_year")
-  displayName String? @map("display_name")
-  createdAt DateTime @default(now()) @map("created_at")
-  studies   Study[]
-  uploads   Upload[]
+  id          String   @id @default(uuid()) @db.Uuid
+  code        String   @unique @default(dbgenerated("'П-' || lpad(nextval('patient_code_seq')::text, 4, '0')"))
+  idHash      String   @unique @map("id_hash")
+  opaqueId    String?  @unique @map("opaque_id")
+  sex         String?
+  birthYear   Int?     @map("birth_year")
+  displayName String?  @map("display_name")
+  createdAt   DateTime @default(now()) @map("created_at")
+  studies     Study[]
+  uploads     Upload[]
 
   @@map("patients")
 }
 
 model Study {
-  id               String        @id @default(uuid()) @db.Uuid
-  number           Int           @unique @default(autoincrement())
-  patientId        String        @map("patient_id") @db.Uuid
-  patient          Patient       @relation(fields: [patientId], references: [id])
-  studyInstanceUid String        @unique @map("study_instance_uid")
-  studyDate        DateTime?     @map("study_date")
-  receivedAt       DateTime      @default(now()) @map("received_at")
-  source           StudySource   @default(manual)
-  status           StudyStatus   @default(received)
-  viewPosition     String?       @map("view_position")
+  id               String       @id @default(uuid()) @db.Uuid
+  number           Int          @unique @default(autoincrement())
+  patientId        String       @map("patient_id") @db.Uuid
+  patient          Patient      @relation(fields: [patientId], references: [id])
+  studyInstanceUid String       @unique @map("study_instance_uid")
+  studyDate        DateTime?    @map("study_date")
+  receivedAt       DateTime     @default(now()) @map("received_at")
+  source           StudySource  @default(manual)
+  status           StudyStatus  @default(received)
+  viewPosition     String?      @map("view_position")
   note             String?
-  unreliable       Boolean       @default(false)
-  reviewedAt       DateTime?     @map("reviewed_at")
+  unreliable       Boolean      @default(false)
+  reviewedAt       DateTime?    @map("reviewed_at")
   risk             Risk?
-  sortRank         Int           @default(0) @map("sort_rank")
-  previousStudyId  String?       @map("previous_study_id") @db.Uuid
-  previousStudy    Study?        @relation("PreviousStudy", fields: [previousStudyId], references: [id], onDelete: SetNull)
-  nextStudies      Study[]       @relation("PreviousStudy")
+  sortRank         Int          @default(0) @map("sort_rank")
+  previousStudyId  String?      @map("previous_study_id") @db.Uuid
+  previousStudy    Study?       @relation("PreviousStudy", fields: [previousStudyId], references: [id], onDelete: SetNull)
+  nextStudies      Study[]      @relation("PreviousStudy")
   error            String?
-  attempts         Int           @default(0)
-  updatedAt        DateTime      @updatedAt @map("updated_at")
-  imageId          String        @unique @map("image_id") @db.Uuid
-  image            StoredObject  @relation("StudyImage", fields: [imageId], references: [id])
-  imageWidth       Int           @map("image_width")
-  imageHeight      Int           @map("image_height")
-  analysisId       String?       @unique @map("analysis_id") @db.Uuid
-  analysis         Analysis?     @relation("CurrentAnalysis", fields: [analysisId], references: [id], onDelete: SetNull)
-  analyses         Analysis[]    @relation("StudyAnalyses")
+  attempts         Int          @default(0)
+  updatedAt        DateTime     @updatedAt @map("updated_at")
+  imageId          String       @unique @map("image_id") @db.Uuid
+  image            StoredObject @relation("StudyImage", fields: [imageId], references: [id])
+  imageWidth       Int          @map("image_width")
+  imageHeight      Int          @map("image_height")
+  analysisId       String?      @unique @map("analysis_id") @db.Uuid
+  analysis         Analysis?    @relation("CurrentAnalysis", fields: [analysisId], references: [id], onDelete: SetNull)
+  analyses         Analysis[]   @relation("StudyAnalyses")
   review           Review?
   uploads          Upload[]
   reports          ReportFile[]
@@ -163,24 +163,26 @@ enum Role {
 }
 
 model User {
-  id                 String    @id @default(uuid()) @db.Uuid
-  reviewsConfirmed   Review[]  @relation("ReviewConfirmedBy")
-  reviewsUpdated     Review[]  @relation("ReviewUpdatedBy")
-  reviewsLocked      Review[]  @relation("ReviewLockedBy")
+  id                 String         @id @default(uuid()) @db.Uuid
+  reviewsConfirmed   Review[]       @relation("ReviewConfirmedBy")
+  reviewsUpdated     Review[]       @relation("ReviewUpdatedBy")
+  reviewsLocked      Review[]       @relation("ReviewLockedBy")
   uploads            Upload[]
   sessions           Session[]
-  login              String    @unique
-  passwordHash       String    @map("password_hash")
+  handoffs           HandoffToken[]
+  drafts             Draft[]
+  login              String         @unique
+  passwordHash       String         @map("password_hash")
   roles              Role[]
-  isActive           Boolean   @default(true) @map("is_active")
-  mustChangePassword Boolean   @default(false) @map("must_change_password")
-  lastLoginAt        DateTime? @map("last_login_at")
-  failedLogins       Int       @default(0) @map("failed_logins")
-  lockedUntil        DateTime? @map("locked_until")
-  passwordChangedAt  DateTime  @default(now()) @map("password_changed_at")
-  locale             String    @default("en")
-  createdAt          DateTime  @default(now()) @map("created_at")
-  updatedAt          DateTime  @updatedAt @map("updated_at")
+  isActive           Boolean        @default(true) @map("is_active")
+  mustChangePassword Boolean        @default(false) @map("must_change_password")
+  lastLoginAt        DateTime?      @map("last_login_at")
+  failedLogins       Int            @default(0) @map("failed_logins")
+  lockedUntil        DateTime?      @map("locked_until")
+  passwordChangedAt  DateTime       @default(now()) @map("password_changed_at")
+  locale             String         @default("en")
+  createdAt          DateTime       @default(now()) @map("created_at")
+  updatedAt          DateTime       @updatedAt @map("updated_at")
 
   @@map("users")
 }
@@ -233,6 +235,10 @@ enum AuditAction {
   stats_exported
   audit_exported
   locale_changed
+  handoff_created
+  phone_connected
+  phone_disconnected
+  phone_photo_sent
 }
 
 enum AuditObject {
@@ -338,4 +344,37 @@ model AppSetting {
   updatedById String?  @map("updated_by_id") @db.Uuid
 
   @@map("app_settings")
+}
+
+model HandoffToken {
+  id               String    @id @default(uuid()) @db.Uuid
+  tokenHash        String    @unique @map("token_hash")
+  userId           String    @map("user_id") @db.Uuid
+  user             User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  desktopSessionId String    @map("desktop_session_id")
+  createdAt        DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  expiresAt        DateTime  @map("expires_at") @db.Timestamptz(3)
+  usedAt           DateTime? @map("used_at") @db.Timestamptz(3)
+  phoneSessionKey  String?   @unique @map("phone_session_key")
+  device           String?
+  ip               String?
+  disconnectedAt   DateTime? @map("disconnected_at") @db.Timestamptz(3)
+
+  @@index([userId, createdAt])
+  @@map("handoff_tokens")
+}
+
+model Draft {
+  id        String     @id @default(uuid()) @db.Uuid
+  userId    String     @map("user_id") @db.Uuid
+  user      User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  handoffId String?    @map("handoff_id") @db.Uuid
+  objectKey String     @unique @map("object_key")
+  kind      UploadKind
+  sizeBytes Int        @map("size_bytes")
+  createdAt DateTime   @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  @@index([userId, createdAt])
+  @@index([createdAt])
+  @@map("drafts")
 }

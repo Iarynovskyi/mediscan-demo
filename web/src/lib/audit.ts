@@ -14,6 +14,10 @@ export const AUDIT_ACTIONS = [
   'user_enabled',
   'user_roles_changed',
   'locale_changed',
+  'handoff_created',
+  'phone_connected',
+  'phone_disconnected',
+  'phone_photo_sent',
   'study_opened',
   'study_taken_over',
   'review_saved',
@@ -48,6 +52,7 @@ export function auditSummary(r: AuditItem): string {
   if (r.action === 'locale_changed' && typeof d.to === 'string') parts.push(`${String(d.from)} → ${d.to}`);
   if (r.action === 'user_roles_changed' && Array.isArray(d.to))
     parts.push(t('roles', { list: (d.to as string[]).join(', ') }));
+  if (typeof d.device === 'string') parts.push(d.device);
   if (typeof d.reason === 'string') parts.push(t('reason', { reason: d.reason }));
   if (typeof d.files === 'number') parts.push(t('files', { count: d.files }));
   if (typeof d.rows === 'number') parts.push(t('rows', { count: d.rows }));

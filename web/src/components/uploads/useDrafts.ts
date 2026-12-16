@@ -2,6 +2,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { useCallback, useEffect, useRef, useState } from 'react';
 
 import { ApiError, codedErrorText, errorText, uploadFiles } from '../../api/client';
+import { discardPhoneDraft, phoneDraftBlob, submitPhoneDraft, usePhoneDrafts } from '../../api/handoff';
 import {
   applyPatientToAll,
   type Draft,
@@ -10,6 +11,7 @@ import {
   newDraft,
   validateDraft,
 } from '../../lib/draft';
+import i18n from '../../i18n';
 import { releasePreview, rotatedBlob } from '../../lib/photo';
 
 export interface SendResult {
@@ -24,7 +26,9 @@ export async function sendDraft(
 ): Promise<Pick<Draft, 'state' | 'error' | 'uploadId' | 'studyId'>> {
   const blob = await rotatedBlob(d.file, d.rotation);
   const name = d.rotation ? d.name.replace(/\.\w+$/, '') + '.jpg' : d.name;
-  const res = await uploadFiles([blob], [name], draftFields(d, device));
+  const res = d.remoteId
+    ? await submitPhoneDraft(d.remoteId, draftFields(d, 'mobile'), d.rotation ? blob : null)
+    : await uploadFiles([blob], [name], draftFields(d, device));
   const it = res.items[0];
   if (it?.ok && it.upload)
     return { state: 'sent', error: null, uploadId: it.upload.id, studyId: it.upload.studyId };
@@ -48,10 +52,32 @@ export function useDrafts(maxMb: number) {
     files.forEach((f) => seen.current.add(f));
     setDrafts((all) => [...all, ...files.map((f) => newDraft(f, f.name))]);
   }, []);
+
+  const phone = usePhoneDrafts();
+  const known = useRef(new Set<string>());
+  useEffect(() => {
+    for (const r of phone.data ?? []) {
+      if (known.current.has(r.id)) continue;
+      known.current.add(r.id);
+      void phoneDraftBlob(r.id)
+        .then((blob) => {
+          seen.current.add(blob);
+          const time = new Date(r.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+          const d = { ...newDraft(blob, `${i18n.t('upload:phone.draftName', { time })}`), remoteId: r.id };
+          setDrafts((all) => [...all, d]);
+        })
+        .catch(() => known.current.delete(r.id));
+    }
+  }, [phone.data]);
+
   const remove = (key: string) =>
     setDrafts((all) => {
       const gone = all.find((d) => d.key === key);
-      if (gone) releasePreview(gone.file);
+      if (gone) {
+        releasePreview(gone.file);
+        if (gone.remoteId && gone.state !== 'sent')
+          void discardPhoneDraft(gone.remoteId).catch(() => undefined);
+      }
       return all.filter((d) => d.key !== key);
     });
   const rotate = (key: string) =>
@@ -97,6 +123,7 @@ export function useDrafts(maxMb: number) {
     await Promise.all([
       qc.invalidateQueries({ queryKey: ['uploads'] }),
       qc.invalidateQueries({ queryKey: ['studies'] }),
+      qc.invalidateQueries({ queryKey: ['phone-drafts'] }),
     ]);
     return { sent, failed, stopped };
   };

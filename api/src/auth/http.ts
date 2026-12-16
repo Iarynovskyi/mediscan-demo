@@ -5,6 +5,7 @@ import type { AppConfig } from '../config/config';
 import type { Session } from './session.store';
 
 export const SESSION_COOKIE = 'ms_session';
+export const CAPTURE_COOKIE = 'ms_capture';
 
 export type AuthedRequest = Request & { auth?: Session };
 
@@ -30,6 +31,10 @@ export function sessionToken(req: Request): string | undefined {
   return parseCookies(req.headers.cookie)[SESSION_COOKIE];
 }
 
+export function captureToken(req: Request): string | undefined {
+  return parseCookies(req.headers.cookie)[CAPTURE_COOKIE];
+}
+
 export function cookieSecure(req: Request, config: AppConfig): boolean {
   if (config.COOKIE_SECURE !== 'auto') return config.COOKIE_SECURE === 'true';
   return config.NODE_ENV === 'production' || req.secure;
@@ -41,6 +46,14 @@ export function setSessionCookie(res: Response, token: string, secure: boolean):
 
 export function clearSessionCookie(res: Response, secure: boolean): void {
   res.clearCookie(SESSION_COOKIE, { httpOnly: true, sameSite: 'lax', secure, path: '/' });
+}
+
+export function setCaptureCookie(res: Response, token: string, secure: boolean): void {
+  res.cookie(CAPTURE_COOKIE, token, { httpOnly: true, sameSite: 'lax', secure, path: '/api' });
+}
+
+export function clearCaptureCookie(res: Response, secure: boolean): void {
+  res.clearCookie(CAPTURE_COOKIE, { httpOnly: true, sameSite: 'lax', secure, path: '/api' });
 }
 
 export function originAllowed(req: Request, config: AppConfig): boolean {

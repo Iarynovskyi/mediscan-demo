@@ -17,10 +17,10 @@ export class ChangesController {
       'Зміни досліджень з моменту since (замість SSE): опитувати кожні 3 с, передаючи now з попередньої відповіді',
     description:
       'changes: дослідження, змінені після since (статус, ризик, critical: критичні стани для сигналу лікарю). ' +
-      'removed: дослідження видалялись (оновити список). Для ролей без «лікаря» risk і critical = null. Вікно ≤ 10 хв.',
+      'removed: дослідження видалялись (оновити список). drafts: нові фото з телефона цього користувача. Для ролей без «лікаря» risk і critical = null. Вікно ≤ 10 хв.',
   })
   @ApiQuery({ name: 'since', required: false, description: 'ISO-час, поле now попередньої відповіді' })
   get(@Query('since') since: string | undefined, @CurrentSession() s: Session): Promise<ChangesDto> {
-    return this.changes.since(since, hasRole(s.roles, 'doctor'));
+    return this.changes.since(since, hasRole(s.roles, 'doctor'), s.userId);
   }
 }

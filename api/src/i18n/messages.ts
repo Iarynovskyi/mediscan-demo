@@ -93,6 +93,10 @@ const en = {
   'audit.stats_exported': 'statistics export',
   'audit.audit_exported': 'audit log export',
   'audit.locale_changed': 'language changed',
+  'audit.handoff_created': 'phone QR code created',
+  'audit.phone_connected': 'phone connected',
+  'audit.phone_disconnected': 'phone disconnected',
+  'audit.phone_photo_sent': 'photo sent from phone',
 
   'sr.triage': 'score {{score}}, threshold {{threshold}}',
   'sr.triageTarget': ', target sensitivity {{target}}',
@@ -232,6 +236,10 @@ const uk: Dict = {
   'audit.stats_exported': 'експорт статистики',
   'audit.audit_exported': 'експорт журналу',
   'audit.locale_changed': 'змінено мову',
+  'audit.handoff_created': 'створено QR для телефона',
+  'audit.phone_connected': 'телефон підключено',
+  'audit.phone_disconnected': 'телефон відключено',
+  'audit.phone_photo_sent': 'фото надіслано з телефона',
 
   'sr.triage': 'бал {{score}}, поріг {{threshold}}',
   'sr.triageTarget': ', ціль чутливості {{target}}',

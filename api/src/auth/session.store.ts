@@ -19,7 +19,13 @@ export interface SessionData {
   createdAt: number;
   lastSeen: number;
   ip: string | null;
+  scope?: 'capture';
+  handoffId?: string;
+  desktopKey?: string;
 }
+
+export const CAPTURE_IDLE_MS = 30 * 60_000;
+export const CAPTURE_ABSOLUTE_MS = 2 * 3_600_000;
 
 export interface Session extends SessionData {
   key: string;
@@ -66,17 +72,20 @@ export class SessionStore implements OnModuleInit, OnModuleDestroy {
     return this.idleMs;
   }
 
+  private limits(d: SessionData): { idle: number; absolute: number } {
+    return d.scope === 'capture'
+      ? { idle: CAPTURE_IDLE_MS, absolute: CAPTURE_ABSOLUTE_MS }
+      : { idle: this.idleMs, absolute: this.absoluteMs };
+  }
+
   private view(key: string, d: SessionData): Session {
-    return {
-      ...d,
-      key,
-      idleExpiresAt: d.lastSeen + this.idleMs,
-      absoluteExpiresAt: d.createdAt + this.absoluteMs,
-    };
+    const { idle, absolute } = this.limits(d);
+    return { ...d, key, idleExpiresAt: d.lastSeen + idle, absoluteExpiresAt: d.createdAt + absolute };
   }
 
   private deadline(d: SessionData): number {
-    return Math.min(d.lastSeen + this.idleMs, d.createdAt + this.absoluteMs);
+    const { idle, absolute } = this.limits(d);
+    return Math.min(d.lastSeen + idle, d.createdAt + absolute);
   }
 
   private async write(key: string, d: SessionData): Promise<void> {
@@ -84,19 +93,22 @@ export class SessionStore implements OnModuleInit, OnModuleDestroy {
       userId: d.userId,
       data: d as unknown as Prisma.InputJsonValue,
       deadline: new Date(this.deadline(d)),
-      expiresAt: new Date(d.createdAt + this.absoluteMs),
+      expiresAt: new Date(d.createdAt + this.limits(d).absolute),
     };
     await this.prisma.session.upsert({ where: { key }, create: { key, ...row }, update: row });
   }
 
-  async create(user: {
-    id: string;
-    login: string;
-    roles: Role[];
-    mustChangePassword: boolean;
-    locale?: Lang;
-    ip: string | null;
-  }): Promise<{ token: string; session: Session }> {
+  async create(
+    user: {
+      id: string;
+      login: string;
+      roles: Role[];
+      mustChangePassword: boolean;
+      locale?: Lang;
+      ip: string | null;
+    },
+    capture?: { handoffId: string; desktopKey: string },
+  ): Promise<{ token: string; session: Session }> {
     const token = randomBytes(32).toString('base64url');
     const key = sha256(token);
     const now = Date.now();
@@ -110,6 +122,7 @@ export class SessionStore implements OnModuleInit, OnModuleDestroy {
       createdAt: now,
       lastSeen: now,
       ip: user.ip,
+      ...(capture ? { scope: 'capture' as const, ...capture } : {}),
     };
     await this.write(key, d);
     return { token, session: this.view(key, d) };
@@ -162,12 +175,20 @@ export class SessionStore implements OnModuleInit, OnModuleDestroy {
       createdAt: s.createdAt,
       lastSeen: s.lastSeen,
       ip: s.ip,
+      ...(s.scope ? { scope: s.scope, handoffId: s.handoffId, desktopKey: s.desktopKey } : {}),
     };
   }
 
   async destroy(key: string): Promise<boolean> {
     const res = await this.prisma.session.deleteMany({ where: { key } });
     return res.count === 1;
+  }
+
+  async destroyLinked(desktopKey: string): Promise<number> {
+    const res = await this.prisma.session.deleteMany({
+      where: { data: { path: ['desktopKey'], equals: desktopKey } },
+    });
+    return res.count;
   }
 
   async destroyAllForUser(userId: string, except?: string): Promise<number> {
@@ -179,13 +200,17 @@ export class SessionStore implements OnModuleInit, OnModuleDestroy {
 
   private async expire(key: string, d: SessionData): Promise<void> {
     if (!(await this.destroy(key))) return;
-    const reason: ExpiryReason = Date.now() >= d.createdAt + this.absoluteMs ? 'absolute' : 'idle';
+    const reason: ExpiryReason = Date.now() >= d.createdAt + this.limits(d).absolute ? 'absolute' : 'idle';
     await this.audit.record({
       action: 'session_expired',
       user: { id: d.userId, login: d.login },
       objectType: 'user',
       objectId: d.userId,
-      details: { reason, idleMinutes: this.config.SESSION_IDLE_MIN },
+      details: {
+        reason,
+        idleMinutes: this.limits(d).idle / 60_000,
+        ...(d.scope ? { scope: d.scope, handoffId: d.handoffId } : {}),
+      },
       ip: d.ip,
     });
   }

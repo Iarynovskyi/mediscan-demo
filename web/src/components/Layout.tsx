@@ -7,7 +7,7 @@ import { useSummary } from '../api/client';
 import { useAuth } from '../auth/AuthProvider';
 import { useNavCollapsed } from '../lib/nav';
 import { Logo } from './Logo';
-import { ModelDownBanner, SidebarFooter } from './SidebarFooter';
+import { ModelDownBanner, NavToggle, SidebarFooter } from './SidebarFooter';
 
 export { initials } from './SidebarFooter';
 
@@ -50,12 +50,15 @@ export function Layout({ children, flush = false }: { children: ReactNode; flush
   return (
     <div className="ms-shell">
       <nav aria-label={t('menu.region')} className="ms-nav" data-collapsed={collapsed || undefined}>
-        <Link to="/" className="ms-nav-brand" aria-label={t('menu.home')} data-testid="nav-home">
-          <Logo />
-          <span className="ms-nav-label" style={{ fontWeight: 700, fontSize: 16 }}>
-            MediScan
-          </span>
-        </Link>
+        <div className="ms-nav-head">
+          <Link to="/" className="ms-nav-brand" aria-label={t('menu.home')} data-testid="nav-home">
+            <Logo />
+            <span className="ms-nav-label" style={{ fontWeight: 700, fontSize: 16 }}>
+              MediScan
+            </span>
+          </Link>
+          <NavToggle collapsed={collapsed} onToggle={toggle} />
+        </div>
         <div className="ms-nav-links">
           {item(
             '/',
@@ -105,7 +108,7 @@ export function Layout({ children, flush = false }: { children: ReactNode; flush
             )}
         </div>
         <div className="ms-nav-spacer" />
-        <SidebarFooter collapsed={collapsed} onToggle={toggle} />
+        <SidebarFooter collapsed={collapsed} />
       </nav>
       <main className={flush ? 'ms-main ms-main-flush' : 'ms-main'}>
         {!flush && <ModelDownBanner />}

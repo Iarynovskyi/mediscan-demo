@@ -22,6 +22,7 @@ export interface Draft extends DraftMeta {
   error: string | null;
   uploadId: string | null;
   studyId: string | null;
+  remoteId: string | null;
 }
 
 export type DraftField = 'patient' | 'birthYear' | 'studyDate' | 'note' | 'file';
@@ -57,6 +58,7 @@ export function newDraft(file: Blob, name: string, now = new Date()): Draft {
     error: null,
     uploadId: null,
     studyId: null,
+    remoteId: null,
   };
 }
 

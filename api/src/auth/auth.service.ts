@@ -233,6 +233,7 @@ export class AuthService {
   }
 
   async logout(s: Session, ip: string | null): Promise<void> {
+    await this.sessions.destroyLinked(s.key);
     if (await this.sessions.destroy(s.key)) {
       await this.audit.record({
         action: 'logout',

@@ -17,6 +17,7 @@ export interface ChangesDto {
   now: string;
   changes: StudyChange[];
   removed: boolean;
+  drafts: boolean;
 }
 
 const MAX_WINDOW_MS = 10 * 60_000;
@@ -37,7 +38,7 @@ export class ChangesService {
       .catch((e: Error) => this.log.warn(`touch ${studyId}: ${e.message}`));
   }
 
-  async since(raw: string | undefined, doctor = true): Promise<ChangesDto> {
+  async since(raw: string | undefined, doctor = true, userId?: string): Promise<ChangesDto> {
     const now = new Date();
     const parsed = raw ? new Date(raw) : null;
     const from =
@@ -59,10 +60,12 @@ export class ChangesService {
     const removed = await this.prisma.auditLog.count({
       where: { action: 'study_expired', at: { gt: from } },
     });
+    const drafts = userId ? await this.prisma.draft.count({ where: { userId, createdAt: { gt: from } } }) : 0;
     const policy = riskPolicy(this.config);
     return {
       now: new Date(now.getTime() - OVERLAP_MS).toISOString(),
       removed: removed > 0,
+      drafts: drafts > 0,
       changes: rows.map((s) => {
         const fresh = s.analysis && s.analysis.createdAt > from;
         const critical =

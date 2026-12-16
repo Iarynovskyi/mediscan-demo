@@ -9,6 +9,8 @@ import {
 import { AuditService } from '../audit/audit.service';
 import { APP_CONFIG, type AppConfig } from '../config/config';
 import { PreviousLinker } from '../dynamics/relink';
+import { DraftsService } from '../handoff/drafts.service';
+import { HandoffService } from '../handoff/handoff.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { keys, OBJECT_STORAGE, type ObjectStorage } from '../storage/storage';
 
@@ -27,6 +29,8 @@ export class CleanupService implements OnApplicationBootstrap, OnApplicationShut
     private readonly audit: AuditService,
     private readonly linker: PreviousLinker,
     @Inject(OBJECT_STORAGE) private readonly storage: ObjectStorage,
+    private readonly drafts: DraftsService,
+    private readonly handoff: HandoffService,
   ) {}
 
   onApplicationBootstrap(): void {
@@ -60,6 +64,8 @@ export class CleanupService implements OnApplicationBootstrap, OnApplicationShut
           removed++;
         }
       }
+      await this.drafts.sweep(now);
+      await this.handoff.sweep(now);
       const orphans = await this.prisma.patient.deleteMany({ where: { studies: { none: {} } } });
       if (removed)
         this.log.log(`Видалено завантажень старших за ${this.config.RETENTION_DAYS} дн.: ${removed}`);

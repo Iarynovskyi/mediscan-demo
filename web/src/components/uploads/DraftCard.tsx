@@ -140,6 +140,20 @@ export function DraftCard({
       <div style={{ flex: '1 1 360px', minWidth: 0, display: 'flex', flexDirection: 'column', gap: 10 }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
           <span style={{ fontWeight: 600, overflowWrap: 'anywhere', flex: '1 1 auto' }}>{d.name}</span>
+          {d.remoteId && (
+            <span
+              data-testid="draft-from-phone"
+              style={{
+                fontSize: 12,
+                padding: '1px 8px',
+                borderRadius: 10,
+                background: 'var(--ms-surface-active)',
+                color: 'var(--ms-link)',
+              }}
+            >
+              {t('phone.fromPhone')}
+            </span>
+          )}
           <span
             data-testid="draft-state"
             style={{

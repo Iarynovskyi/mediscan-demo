@@ -13,6 +13,7 @@ export const IS_PUBLIC = 'mediscan:public';
 export const ROLES_KEY = 'mediscan:roles';
 export const ALLOW_PENDING_PASSWORD = 'mediscan:allow-pending-password';
 export const SKIP_TOUCH = 'mediscan:skip-touch';
+export const CAPTURE_ONLY = 'mediscan:capture-only';
 
 export const Public = () => SetMetadata(IS_PUBLIC, true);
 
@@ -21,6 +22,8 @@ export const Roles = (...roles: Role[]) => SetMetadata(ROLES_KEY, roles);
 export const AllowPendingPassword = () => SetMetadata(ALLOW_PENDING_PASSWORD, true);
 
 export const SkipTouch = () => SetMetadata(SKIP_TOUCH, true);
+
+export const CaptureOnly = () => SetMetadata(CAPTURE_ONLY, true);
 
 export function hasRole(roles: readonly string[] | undefined, ...wanted: Role[]): boolean {
   return Boolean(roles?.some((r) => wanted.includes(r as Role)));

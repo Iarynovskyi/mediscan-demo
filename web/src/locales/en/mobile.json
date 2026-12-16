@@ -17,5 +17,19 @@
   "galleryAria": "Gallery",
   "sent": "Sent from this phone",
   "sentEmpty": "Nothing yet. The status will appear here after sending.",
-  "retake": "Retake"
+  "retake": "Retake",
+  "connect": {
+    "connecting": "Connecting…",
+    "banner": "Connected to {{login}} · sending images only",
+    "shoot": "Take a photo",
+    "retake": "Retake",
+    "send": "Send",
+    "another": "Another photo",
+    "preview": "Photo preview",
+    "sent": "Sent. Fill in the details on the computer.",
+    "stale": "The code has expired. Create a new one on the computer.",
+    "ended": "The phone was disconnected. Create a new code on the computer.",
+    "staleHint": "The QR code works once and is valid for 2 minutes.",
+    "loginInstead": "Sign in with login and password"
+  }
 }

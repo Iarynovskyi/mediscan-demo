@@ -17,6 +17,7 @@ export interface StudyChange {
 export interface ChangesResponse {
   now: string;
   removed: boolean;
+  drafts?: boolean;
   changes: StudyChange[];
 }
 
@@ -61,6 +62,7 @@ export function useLiveEvents(): LiveState {
         lastOk = Date.now();
         setState('live');
         if (r.changes.length || r.removed) refreshAll();
+        if (r.drafts) void qc.invalidateQueries({ queryKey: ['phone-drafts'] });
         for (const c of r.changes) {
           void qc.invalidateQueries({ queryKey: ['study', c.studyId] });
           if (c.critical?.length && c.status === 'done' && !alerted.has(c.studyId)) {

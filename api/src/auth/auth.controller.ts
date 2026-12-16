@@ -173,7 +173,7 @@ export class AuthController {
       res.status(401).end();
       return;
     }
-    if (s.mustChangePassword || (q.role && !hasRole(s.roles, q.role))) {
+    if (s.scope === 'capture' || s.mustChangePassword || (q.role && !hasRole(s.roles, q.role))) {
       res.status(403).end();
       return;
     }
