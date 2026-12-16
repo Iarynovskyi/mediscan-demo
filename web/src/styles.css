@@ -129,7 +129,8 @@ body {
 
 .ms-nav {
   flex: 0 0 232px;
-  transition: flex-basis 0.15s ease;
+  transition: flex-basis 0.18s ease;
+  overflow-x: hidden;
   box-sizing: border-box;
   background: var(--ms-sidebar);
   border-right: 1px solid var(--ms-border);
@@ -141,13 +142,66 @@ body {
   top: 0;
   height: 100vh;
   overflow-y: auto;
+  white-space: nowrap;
 }
 
 .ms-nav-head {
   display: flex;
   align-items: center;
+  justify-content: space-between;
   gap: 4px;
+  min-height: 40px;
   padding-bottom: 12px;
+}
+
+.ms-nav-logo-btn {
+  position: relative;
+  width: 40px;
+  height: 40px;
+  flex: 0 0 40px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--ms-text-soft);
+  cursor: pointer;
+}
+
+.ms-nav-logo-btn > span {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: opacity 0.15s ease;
+}
+
+.ms-nav-logo-alt {
+  opacity: 0;
+}
+
+.ms-nav-logo-btn:hover,
+.ms-nav-logo-btn:focus-visible {
+  background: var(--ms-unsel-hover);
+}
+
+.ms-nav-logo-btn:hover .ms-nav-logo,
+.ms-nav-logo-btn:focus-visible .ms-nav-logo {
+  opacity: 0;
+}
+
+.ms-nav-logo-btn:hover .ms-nav-logo-alt,
+.ms-nav-logo-btn:focus-visible .ms-nav-logo-alt {
+  opacity: 1;
+}
+
+.ms-nav-logo-btn:focus-visible {
+  outline: 2px solid var(--ms-link);
+  outline-offset: -2px;
+}
+
+.ms-menu-role {
+  font-size: 12px;
+  color: var(--ms-muted);
 }
 
 .ms-nav-toggle {
@@ -174,27 +228,13 @@ body {
   outline-offset: -2px;
 }
 
-.ms-user-acc {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-}
-
-.ms-user-acc .ms-menu {
-  padding: 4px 2px 2px;
-}
-
-.ms-user-btn[aria-expanded='true'] .ms-user-chevron {
-  transform: rotate(180deg);
-}
-
 .ms-nav-brand {
   flex: 1;
   min-width: 0;
   display: flex;
   align-items: center;
   gap: 8px;
-  padding: 4px 8px;
+  padding: 6px;
   color: inherit;
   text-decoration: none;
   border-radius: 8px;
@@ -258,23 +298,11 @@ body {
 
 .ms-nav[data-collapsed] {
   flex-basis: 64px;
-  padding: 16px 10px;
 }
 
 .ms-nav[data-collapsed] .ms-nav-label,
 .ms-nav[data-collapsed] .ms-foot-text {
   display: none;
-}
-
-.ms-nav[data-collapsed] .ms-nav-head {
-  flex-direction: column;
-  gap: 8px;
-}
-
-.ms-nav[data-collapsed] .ms-nav-brand {
-  flex: none;
-  justify-content: center;
-  padding: 4px 0;
 }
 
 .ms-nav[data-collapsed] .ms-nav-item,
@@ -377,12 +405,6 @@ body {
   flex-direction: column;
   gap: 10px;
   font-size: 13px;
-}
-
-.ms-menu-head {
-  display: flex;
-  align-items: center;
-  gap: 10px;
 }
 
 .ms-menu-sep {
@@ -792,15 +814,11 @@ a {
   padding: 14px 16px;
 }
 
-.ms-privacy-hint {
-  display: block;
-  padding: 6px 10px;
-  border-radius: 8px;
-  border: 1px solid var(--ms-mid-bd);
-  background: var(--ms-mid-bg);
-  color: var(--ms-mid-fg);
-  font-size: 12.5px;
-  line-height: 1.35;
+.ms-note {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.4;
+  color: var(--ms-text-soft);
 }
 
 .ms-btn:focus-visible {

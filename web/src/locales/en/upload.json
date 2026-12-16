@@ -63,9 +63,6 @@
   "phone": {
     "title": "Take a photo with a phone",
     "scan": "Point your phone at the QR code: it becomes a camera for this computer without signing in. Photos appear here, in the queue below.",
-    "unreachable": "A phone will not open this address",
-    "localhost": "The address points to this computer (localhost). Open the demo at its Vercel address and the code will point there.",
-    "noHttps": "Without HTTPS the phone browser will not open the camera.",
     "howTitle": "How to photograph a screen",
     "how1": "1. Hold the phone parallel to the screen.",
     "how2": "2. The whole image in the frame, without the monitor edges.",
@@ -91,7 +88,6 @@
   "dropMore": "Add more images",
   "patientFound": "Patient {{code}} found: {{count}} studies",
   "patientNew": "No such patient yet: a new number will be created",
-  "privacyHint": "Do not enter real patient personal data: this is a public demo.",
   "sent": {
     "link": "My sent images →",
     "title": "Sent images",
@@ -104,7 +100,6 @@
   },
   "draft": {
     "region": "Drafts",
-    "notSent": "Drafts: not sent yet. Only “Patient” is required.",
     "thumb": "Image thumbnail",
     "rotate": "Rotate 90°",
     "remove": "Remove draft",

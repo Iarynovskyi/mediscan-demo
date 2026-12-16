@@ -124,10 +124,9 @@ describe('WorklistPage', () => {
     expect(screen.getByRole('tab', { name: 'Основна черга · 3' })).toHaveAttribute('aria-selected', 'true');
     expect(screen.getByRole('tab', { name: 'Ненадійні знімки · 1' })).toBeInTheDocument();
     expect(document.body).not.toHaveTextContent(DISCLAIMER);
-    const score = screen.getAllByTestId('triage-score')[0];
-    expect(score).toHaveTextContent(/^бал 0,96$/);
-    expect(screen.getAllByTestId('score-hint')).toHaveLength(1);
-    expect(screen.getByTestId('score-hint')).toHaveAccessibleName(/1 - P\(без патологій\)/);
+    expect(screen.queryByTestId('triage-score')).toBeNull();
+    expect(screen.queryByTestId('score-hint')).toBeNull();
+    expect(document.body).not.toHaveTextContent(/бал 0,/);
     expect(screen.queryByText(/^ризик 0\./)).not.toBeInTheDocument();
 
     await userEvent.click(screen.getByRole('button', { name: 'Першочергово · 1' }));

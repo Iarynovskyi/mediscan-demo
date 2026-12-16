@@ -1,5 +1,5 @@
 import { useTranslation } from 'react-i18next';
-import { Alert, Button, Progress } from '@mantine/core';
+import { Button, Progress } from '@mantine/core';
 import { type DragEvent, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router';
 
@@ -140,7 +140,6 @@ export function UploadPage() {
               aria-label={t('draft.region')}
               style={{ display: 'flex', flexDirection: 'column', gap: 12 }}
             >
-              <span style={{ color: 'var(--ms-muted)', fontSize: 13 }}>{t('draft.notSent')}</span>
               {q.drafts.map((d) => (
                 <DraftCard
                   key={d.key}
@@ -159,12 +158,13 @@ export function UploadPage() {
           )}
 
           {result && (result.failed > 0 || result.stopped) && (
-            <Alert color="yellow" variant="light" data-testid="send-result" title={t('draft.partialTitle')}>
+            <p className="ms-note" data-testid="send-result" role="status">
+              <b>{t('draft.partialTitle')}.</b>{' '}
               {result.stopped ?? t('draft.partial', { sent: result.sent.length, failed: result.failed })}{' '}
               {result.sent.length > 0 && (
                 <Link to={`/uploads?batch=${result.sent.join(',')}`}>{t('draft.openSent')}</Link>
               )}
-            </Alert>
+            </p>
           )}
 
           {pending.length > 0 && (

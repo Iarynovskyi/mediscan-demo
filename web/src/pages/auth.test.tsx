@@ -246,7 +246,7 @@ describe('меню', () => {
     expect(screen.queryByRole('button', { name: 'Вийти' })).not.toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: 'Меню користувача lab.tech' }));
     const menu = await screen.findByTestId('user-menu');
-    expect(within(menu).getByTestId('user-roles')).toHaveTextContent('лаборант');
+    expect(within(menu).getByTestId('user-roles')).toHaveTextContent('Лаборант');
     expect(within(menu).getByTestId('language-switch')).toBeInTheDocument();
     expect(within(menu).getByTestId('theme-switch')).toBeInTheDocument();
     expect(within(menu).getByRole('button', { name: 'Змінити пароль' })).toBeInTheDocument();

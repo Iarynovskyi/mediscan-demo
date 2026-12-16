@@ -13,13 +13,6 @@ import {
 import { mobileUrl } from '../../lib/device';
 import { QrCode } from './QrCode';
 
-const LOCAL_HOSTS = ['localhost', '127.0.0.1', '[::1]'];
-
-export function phoneReach(loc: Pick<Location, 'hostname' | 'protocol'> = window.location) {
-  const local = LOCAL_HOSTS.includes(loc.hostname) || loc.hostname.endsWith('.localhost');
-  return { local, https: loc.protocol === 'https:' };
-}
-
 function PhoneIcon() {
   return (
     <svg
@@ -119,7 +112,6 @@ function useHandoff(open: boolean) {
 export function PhoneCameraButton() {
   const { t } = useTranslation('upload');
   const [open, setOpen] = useState(false);
-  const reach = phoneReach();
   const { phase, left, newCode, disconnect } = useHandoff(open);
   const connected = phase.kind === 'connected';
   return (
@@ -214,11 +206,6 @@ export function PhoneCameraButton() {
               )
             )}
           </div>
-          {(reach.local || !reach.https) && (
-            <Alert color="yellow" variant="light" title={t('phone.unreachable')}>
-              {reach.local ? t('phone.localhost') : t('phone.noHttps')}
-            </Alert>
-          )}
           <span style={{ color: 'var(--ms-muted)', fontSize: 12 }} data-testid="mobile-url">
             {t('phone.fallback', { url: mobileUrl() })}
           </span>

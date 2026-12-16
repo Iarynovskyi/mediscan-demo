@@ -8,7 +8,7 @@ import { errorText, useStudies, useSummary } from '../api/client';
 import type { LiveState } from '../api/events';
 import type { Risk, StudiesSummary, StudyListItem } from '../api/types';
 import { useAuth } from '../auth/AuthProvider';
-import { RiskBadge, ScoreHint, ScoreLabel, StatusBadge } from '../components/badges';
+import { RiskBadge, StatusBadge } from '../components/badges';
 import { PatientName, patientText } from '../components/PatientName';
 import i18n from '../i18n';
 import {
@@ -194,15 +194,6 @@ function Row({ s, onOpen }: { s: StudyListItem; onOpen?: () => void }) {
       <td>
         <div className="ms-risk-cell">
           <RiskBadge risk={s.risk} status={s.status} />
-          <span style={{ color: 'var(--ms-muted)', fontSize: 12 }}>
-            {s.triage && s.status !== 'unreliable' ? (
-              <ScoreLabel score={s.triage.score} />
-            ) : s.status === 'unreliable' ? (
-              t('notScored')
-            ) : (
-              '-'
-            )}
-          </span>
         </div>
       </td>
       <td>
@@ -422,12 +413,7 @@ export function WorklistPage({ live }: { live: LiveState }) {
           <thead>
             {doctor ? (
               <tr>
-                <th>
-                  <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
-                    {t('col.risk')}
-                    <ScoreHint />
-                  </span>
-                </th>
+                <th>{t('col.risk')}</th>
                 <th>{t('col.patient')}</th>
                 <th>{t('col.received')}</th>
                 <th className="ms-col-source">{t('col.source')}</th>

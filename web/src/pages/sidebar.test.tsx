@@ -1,4 +1,4 @@
-import { screen, within } from '@testing-library/react';
+import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { Route, Routes } from 'react-router';
 
@@ -53,47 +53,52 @@ describe('бічна панель', () => {
     expect(screen.getByTestId('model-down-banner')).toHaveAttribute('role', 'alert');
   });
 
-  it('шеврон згортає до смуги з іконками й підписами-підказками; стан запам’ятовується', async () => {
+  it('кнопка «sidebar» праворуч від логотипа; згорнута: лише логотип, він і розгортає; стан запам’ятовується', async () => {
     await i18n.changeLanguage('uk');
     vi.stubGlobal('innerWidth', 1440);
     const { unmount } = renderLayout(OK);
     const nav = screen.getByRole('navigation', { name: 'Головне меню' });
     expect(nav).not.toHaveAttribute('data-collapsed');
-    const toggle = screen.getByTestId('nav-toggle');
-    expect(toggle).toHaveAccessibleName('Згорнути меню');
-    await userEvent.click(toggle);
+    const head = nav.querySelector('.ms-nav-head')!;
+    const collapse = screen.getByTestId('nav-toggle');
+    expect(collapse).toHaveAccessibleName('Згорнути меню');
+    expect(head).toContainElement(collapse);
+    expect(head.firstElementChild).toBe(screen.getByTestId('nav-home'));
+    expect(head.lastElementChild).toBe(collapse);
+
+    await userEvent.click(collapse);
     expect(nav).toHaveAttribute('data-collapsed');
-    expect(toggle).toHaveAccessibleName('Розгорнути меню');
-    expect(toggle).toHaveAttribute('aria-expanded', 'false');
+    expect(screen.queryByTestId('nav-home')).toBeNull();
+    const expand = screen.getByTestId('nav-toggle');
+    expect(expand).toHaveAccessibleName('Розгорнути меню');
+    expect(expand).toHaveAttribute('aria-expanded', 'false');
+    expect(expand.querySelector('.ms-nav-logo svg')).not.toBeNull();
+    expect(expand.querySelector('.ms-nav-logo-alt svg')).not.toBeNull();
+    expect(head.children).toHaveLength(1);
     expect(within(nav).getByRole('link', { name: 'Робочий список' })).toBeInTheDocument();
     expect(localStorage.getItem('ms-nav-collapsed')).toBe('1');
     unmount();
     renderLayout(OK);
     expect(screen.getByRole('navigation', { name: 'Головне меню' })).toHaveAttribute('data-collapsed');
+    await userEvent.click(screen.getByTestId('nav-toggle'));
+    expect(screen.getByRole('navigation', { name: 'Головне меню' })).not.toHaveAttribute('data-collapsed');
     vi.unstubAllGlobals();
   });
 
-  it('шеврон угорі біля логотипа; розгорнута панель: меню профілю акордеоном усередині, згорнута: збоку', async () => {
+  it('меню профілю в обох станах панелі закривається Esc і кліком поза ним', async () => {
     await i18n.changeLanguage('uk');
     vi.stubGlobal('innerWidth', 1440);
     renderLayout(OK);
-    const nav = screen.getByRole('navigation', { name: 'Головне меню' });
-    const toggle = screen.getByTestId('nav-toggle');
-    expect(toggle.closest('.ms-nav-head')).toContainElement(screen.getByTestId('nav-home'));
-    const user = screen.getByTestId('user-menu-button');
-    await userEvent.click(user);
-    const menu = screen.getByTestId('user-menu');
-    expect(nav).toContainElement(menu);
-    expect(menu).toHaveAttribute('role', 'region');
-    expect(user).toHaveAttribute('aria-controls', menu.id);
-    expect(within(menu).getByRole('button', { name: 'Змінити пароль' })).toBeInTheDocument();
-    await userEvent.keyboard('{Escape}');
-    expect(screen.queryByTestId('user-menu')).toBeNull();
-
-    await userEvent.click(toggle);
     await userEvent.click(screen.getByTestId('user-menu-button'));
-    const pop = await screen.findByTestId('user-menu');
-    expect(pop).toHaveAttribute('role', 'dialog');
+    expect(await screen.findByTestId('user-menu')).toBeInTheDocument();
+    await userEvent.keyboard('{Escape}');
+    await waitFor(() => expect(screen.queryByTestId('user-menu')).toBeNull());
+
+    await userEvent.click(screen.getByTestId('nav-toggle'));
+    await userEvent.click(screen.getByTestId('user-menu-button'));
+    expect(await screen.findByTestId('user-menu')).toBeInTheDocument();
+    await userEvent.click(document.body);
+    await waitFor(() => expect(screen.queryByTestId('user-menu')).toBeNull());
     vi.unstubAllGlobals();
   });
 
@@ -110,16 +115,20 @@ describe('бічна панель', () => {
 });
 
 describe('меню користувача', () => {
-  it('один рядок «аватар + логін»; меню з роллю, мовою, темою, сигналом, паролем і виходом', async () => {
+  it('рядок «аватар + логін» без шеврона; у меню без імені й аватара: роль, мова, тема, сигнал, пароль, вихід', async () => {
     await i18n.changeLanguage('uk');
     renderLayout(OK);
     const btn = await screen.findByTestId('user-menu-button');
     expect(btn).toHaveTextContent('RAradiolog1');
+    expect(btn.querySelectorAll('svg')).toHaveLength(0);
     expect(btn).toHaveAttribute('aria-expanded', 'false');
     await userEvent.click(btn);
     const menu = await screen.findByTestId('user-menu');
     expect(btn).toHaveAttribute('aria-expanded', 'true');
-    expect(within(menu).getByTestId('user-roles')).toHaveTextContent('лікар');
+    expect(within(menu).getByTestId('user-roles')).toHaveTextContent(/^Лікар/);
+    expect(menu).not.toHaveTextContent('radiolog1');
+    expect(menu.querySelector('.ms-avatar')).toBeNull();
+    expect(menu).not.toHaveTextContent('Звук і плашка');
     expect(within(menu).getByTestId('language-switch')).toBeInTheDocument();
     expect(within(menu).getByTestId('theme-switch')).toHaveTextContent('ТемнаСвітла');
     expect(within(menu).getByRole('switch', { name: 'Сигнал критичних випадків' })).toBeInTheDocument();

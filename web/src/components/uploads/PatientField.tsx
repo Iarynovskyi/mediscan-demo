@@ -66,9 +66,6 @@ export function PatientField({
         description={status}
         data-testid="patient-input"
       />
-      <span className="ms-privacy-hint" data-testid="privacy-hint" role="note">
-        {t('privacyHint')}
-      </span>
     </div>
   );
 }

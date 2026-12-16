@@ -265,11 +265,11 @@ export function Conclusion({ s, api }: { s: StudyDetail; api?: ReviewApi }) {
             styles={{ label: { fontSize: 13, color: 'var(--ms-muted)', fontWeight: 400 } }}
           />
           {rejected.length > 0 && (
-            <Alert color="yellow" variant="light" p="xs" data-testid="rejected-in-conclusion" role="status">
+            <p className="ms-note" data-testid="rejected-in-conclusion" role="status">
               {t('conclusion.rejectedInText', {
                 list: rejected.map((p) => classNameLower(p.name_en)).join(', '),
               })}
-            </Alert>
+            </p>
           )}
         </>
       )}

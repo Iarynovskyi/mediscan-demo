@@ -120,30 +120,3 @@ export function DynamicsBadge({ label }: { label: DynamicsLabel }) {
     </span>
   );
 }
-
-export function ScoreHint() {
-  const { t } = useTranslation('worklist');
-  return (
-    <Tooltip label={t('score.hint')} multiline w={300} withArrow>
-      <span className="ms-info" tabIndex={0} role="img" aria-label={t('score.hint')} data-testid="score-hint">
-        i
-      </span>
-    </Tooltip>
-  );
-}
-
-export function ScoreLabel({ score, withHint = false }: { score: number; withHint?: boolean }) {
-  const { t } = useTranslation('worklist');
-  const label = (
-    <span data-testid="triage-score" style={{ cursor: withHint ? 'help' : undefined, whiteSpace: 'nowrap' }}>
-      {t('score.label', { score: num(score) })}
-    </span>
-  );
-  return withHint ? (
-    <Tooltip label={t('score.hint')} multiline w={300} withArrow>
-      {label}
-    </Tooltip>
-  ) : (
-    label
-  );
-}

@@ -85,9 +85,9 @@ export function LoginPage() {
             </span>
           )}
           {reason === 'expired' && !error && (
-            <Alert color="yellow" variant="light" title={t('expiredTitle')}>
-              {t('expiredText')}
-            </Alert>
+            <p className="ms-note" role="status">
+              <b>{t('expiredTitle')}.</b> {t('expiredText')}
+            </p>
           )}
           {error && (
             <Alert color="red" variant="light" role="alert">

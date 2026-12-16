@@ -159,7 +159,7 @@ describe('сигнал про критичний першочерговий зн
     await userEvent.click(screen.getAllByTestId('user-menu-button')[1]);
     const menus = await screen.findAllByTestId('user-menu');
     const techMenu = menus[menus.length - 1];
-    expect(within(techMenu).getByTestId('user-roles')).toHaveTextContent('лаборант');
+    expect(within(techMenu).getByTestId('user-roles')).toHaveTextContent('Лаборант');
     expect(
       within(techMenu).queryByRole('switch', { name: 'Сигнал критичних випадків' }),
     ).not.toBeInTheDocument();

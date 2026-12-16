@@ -96,11 +96,8 @@ function LockBanner({
       role="status"
       data-testid="lock-banner"
       style={{
-        background: 'var(--ms-mid-bg)',
-        border: '1px solid var(--ms-mid-bd)',
-        color: 'var(--ms-mid-fg)',
-        borderRadius: 10,
-        padding: '10px 14px',
+        color: 'var(--ms-text-soft)',
+        padding: '4px 0',
         fontSize: 13,
         display: 'flex',
         flexWrap: 'wrap',
@@ -112,7 +109,7 @@ function LockBanner({
         <b>{t('common:status.locked', { login })}</b>{' '}
         {t('lock.text', { time: `${two(d.getHours())}:${two(d.getMinutes())}` })}
       </span>
-      <Button size="xs" variant="outline" color="yellow" loading={busy} onClick={onTakeOver}>
+      <Button size="xs" variant="default" loading={busy} onClick={onTakeOver}>
         {t('lock.takeOver')}
       </Button>
     </div>

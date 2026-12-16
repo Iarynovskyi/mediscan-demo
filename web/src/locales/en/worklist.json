@@ -1,8 +1,4 @@
 {
-  "score": {
-    "label": "score {{score}}",
-    "hint": "Score = 1 - P(no finding). The higher it is, the more likely the image shows something. Within a risk group the list is sorted by score, then by time of arrival."
-  },
   "minutes": "{{m}} min",
   "hoursMinutes": "{{h}} h {{m}} min",
   "summary": {
@@ -31,7 +27,6 @@
     "more_many": "+{{count}} more",
     "more_other": "+{{count}} more"
   },
-  "notScored": "not scored",
   "hasPrevious": "has previous",
   "firstImage": "first image",
   "open": "Open",

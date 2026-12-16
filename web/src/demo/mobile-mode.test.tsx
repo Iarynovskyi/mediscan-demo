@@ -184,6 +184,7 @@ describe('бічна панель', () => {
   it('логотип у бічній панелі веде на робочий список', async () => {
     screenSize(...LAPTOP);
     mockFetch({ '/api/studies/summary': summary });
+    localStorage.setItem('ms-nav-collapsed', '0');
     renderUi(
       <Routes>
         <Route
@@ -203,6 +204,7 @@ describe('бічна панель', () => {
     expect(home).toHaveAccessibleName('MediScan: на робочий список');
     await userEvent.click(home);
     expect(await screen.findByText('робочий список')).toBeInTheDocument();
+    localStorage.removeItem('ms-nav-collapsed');
   });
 });
 

@@ -99,12 +99,6 @@ describe('сторінка «Завантаження»: чернетки', () =
     expect(screen.getByText('Як сфотографувати екран')).toBeInTheDocument();
   });
 
-  it('сторінка відкрита на localhost: у вікні попередження, що телефон не відкриє адресу', async () => {
-    renderUpload();
-    await userEvent.click(await screen.findByTestId('phone-camera-button'));
-    expect(await screen.findByText('Телефон цю адресу не відкриє')).toBeInTheDocument();
-  });
-
   it('вибрані файли стають чернетками; без «Відправити» на сервер нічого не йде', async () => {
     const user = userEvent.setup();
     const fn = renderUpload();
@@ -114,9 +108,9 @@ describe('сторінка «Завантаження»: чернетки', () =
     expect(cards).toHaveLength(2);
     expect(within(cards[0]).getByTestId('draft-state')).toHaveTextContent('чернетка');
     expect(within(cards[0]).getByLabelText('Дата знімка')).toHaveValue(localDate());
-    expect(within(cards[0]).getByTestId('privacy-hint')).toHaveTextContent(
-      'Не вводьте справжні персональні дані пацієнтів: це публічне демо.',
-    );
+    expect(screen.queryByTestId('privacy-hint')).toBeNull();
+    expect(screen.queryByText(/Обов’язкове лише поле/)).toBeNull();
+    expect(document.querySelector('.mantine-InputWrapper-required')).not.toBeNull();
     expect(screen.getByTestId('submit-drafts')).toHaveTextContent('Відправити на аналіз (2)');
     await user.click(within(cards[1]).getByRole('button', { name: 'Повернути на 90°' }));
     expect(within(screen.getAllByTestId('draft-card')[1]).getByTestId('draft-thumb')).toHaveAttribute(
@@ -436,7 +430,7 @@ describe('мобільна сторінка /m', () => {
     await user.upload(screen.getByTestId('camera-input'), new File(['jpg'], 'p.jpg', { type: 'image/jpeg' }));
     const form = await screen.findByTestId('mobile-form');
     expect(screen.getByTestId('photo-preview')).toBeInTheDocument();
-    expect(within(form).getByTestId('privacy-hint')).toBeInTheDocument();
+    expect(within(form).queryByTestId('privacy-hint')).toBeNull();
     const click = vi.spyOn(screen.getByTestId('camera-input'), 'click');
     await user.click(screen.getByTestId('mobile-retake'));
     expect(click).toHaveBeenCalled();

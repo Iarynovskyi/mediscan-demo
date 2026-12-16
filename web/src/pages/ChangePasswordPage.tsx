@@ -90,11 +90,7 @@ export function ChangePasswordPage() {
           <span style={{ color: 'var(--ms-muted)', fontSize: 13 }}>
             {t('password.user')} <b>{me?.user.login}</b>
           </span>
-          {forced && (
-            <Alert color="yellow" variant="light">
-              {t('password.forced')}
-            </Alert>
-          )}
+          {forced && <p className="ms-note">{t('password.forced')}</p>}
           {error && (
             <Alert color="red" variant="light" role="alert">
               {error}

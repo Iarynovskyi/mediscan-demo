@@ -6,14 +6,15 @@ import {
   useComputedColorScheme,
   useMantineColorScheme,
 } from '@mantine/core';
-import { useId, useState } from 'react';
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { useNavigate } from 'react-router';
+import { Link, useNavigate } from 'react-router';
 
 import { useHealth } from '../api/client';
 import { useAuth } from '../auth/AuthProvider';
 import { setAlertsEnabled, useAlertsEnabled } from '../lib/alerts';
 import { LanguageSwitch } from './LanguageSwitch';
+import { Logo } from './Logo';
 
 function Dot({ color, size = 8 }: { color: string; size?: number }) {
   return (
@@ -66,16 +67,9 @@ function MenuBody({ close }: { close: () => void }) {
   const roles = me.user.roles.map((r) => t(`roles.${r}`)).join(', ');
   return (
     <div className="ms-menu">
-      <div className="ms-menu-head">
-        <Avatar login={me.user.login} />
-        <div style={{ minWidth: 0 }}>
-          <div style={{ fontWeight: 700, overflow: 'hidden', textOverflow: 'ellipsis' }}>{me.user.login}</div>
-          <div style={{ fontSize: 12, color: 'var(--ms-muted)' }} data-testid="user-roles">
-            {roles}
-          </div>
-        </div>
-      </div>
-      <div className="ms-menu-sep" />
+      <span className="ms-menu-role" data-testid="user-roles">
+        {roles.charAt(0).toUpperCase() + roles.slice(1)}
+      </span>
       <div className="ms-menu-field">
         <span>{t('lang.label')}</span>
         <LanguageSwitch />
@@ -85,18 +79,23 @@ function MenuBody({ close }: { close: () => void }) {
         <ThemeSwitch />
       </div>
       {me.user.roles.includes('doctor') && (
-        <div className="ms-menu-field" style={{ alignItems: 'flex-start' }}>
-          <Switch
-            size="sm"
-            checked={alertsOn}
-            onChange={(e) => setAlertsEnabled(e.currentTarget.checked)}
-            aria-label={t('alerts.toggle')}
-            aria-description={t('alerts.hint')}
-            label={t('alerts.toggle')}
-            description={t('alerts.hint')}
-            styles={{ label: { fontSize: 13 }, description: { fontSize: 11, lineHeight: 1.35 } }}
-          />
-        </div>
+        <Tooltip label={t('alerts.hint')} multiline w={240} withArrow position="top" withinPortal={false}>
+          <div className="ms-menu-field">
+            <Switch
+              size="sm"
+              checked={alertsOn}
+              onChange={(e) => setAlertsEnabled(e.currentTarget.checked)}
+              aria-description={t('alerts.hint')}
+              label={t('alerts.toggle')}
+              labelPosition="left"
+              styles={{
+                body: { width: '100%', justifyContent: 'space-between' },
+                label: { fontSize: 13, paddingLeft: 0 },
+              }}
+              style={{ width: '100%' }}
+            />
+          </div>
+        </Tooltip>
       )}
       <div className="ms-menu-sep" />
       {me.user.passwordLocked ? (
@@ -129,132 +128,113 @@ function MenuBody({ close }: { close: () => void }) {
   );
 }
 
-function UserButton({
-  collapsed,
-  opened,
-  onClick,
-  controls,
-}: {
-  collapsed: boolean;
-  opened: boolean;
-  onClick: () => void;
-  controls?: string;
-}) {
-  const { t } = useTranslation();
-  const { me } = useAuth();
-  if (!me) return null;
-  return (
-    <button
-      type="button"
-      title={collapsed ? me.user.login : undefined}
-      className="ms-foot-row ms-user-btn"
-      data-testid="user-menu-button"
-      aria-haspopup={collapsed ? 'dialog' : undefined}
-      aria-controls={controls}
-      aria-expanded={opened}
-      aria-label={t('userMenu.open', { login: me.user.login })}
-      onClick={onClick}
-    >
-      <Avatar login={me.user.login} />
-      <span className="ms-foot-text" data-testid="current-user" style={{ fontWeight: 600 }}>
-        {me.user.login}
-      </span>
-      <svg
-        width="14"
-        height="14"
-        viewBox="0 0 24 24"
-        fill="none"
-        stroke="currentColor"
-        strokeWidth="2"
-        aria-hidden
-        className="ms-nav-label ms-user-chevron"
-      >
-        <path d={collapsed ? 'M8 10l4-4 4 4M8 14l4 4 4-4' : 'M6 9l6 6 6-6'} />
-      </svg>
-    </button>
-  );
-}
-
 function UserMenu({ collapsed }: { collapsed: boolean }) {
   const { t } = useTranslation();
   const { me } = useAuth();
   const [openIn, setOpenIn] = useState<boolean | null>(null);
   const opened = openIn === collapsed;
   const setOpened = (o: boolean) => setOpenIn(o ? collapsed : null);
-  const id = useId();
   if (!me) return null;
-  const close = () => setOpened(false);
-  if (!collapsed) {
-    return (
-      <div
-        className="ms-user-acc"
-        onKeyDown={(e) => {
-          if (e.key === 'Escape' && opened) {
-            e.stopPropagation();
-            close();
-            (
-              e.currentTarget.querySelector('[data-testid="user-menu-button"]') as HTMLElement | null
-            )?.focus();
-          }
-        }}
-      >
-        <UserButton collapsed={false} opened={opened} controls={id} onClick={() => setOpened(!opened)} />
-        {opened && (
-          <div id={id} role="region" aria-label={t('userMenu.region')} data-testid="user-menu">
-            <MenuBody close={close} />
-          </div>
-        )}
-      </div>
-    );
-  }
   return (
     <Popover
       opened={opened}
       onChange={setOpened}
-      position="right-end"
-      withArrow
+      position={collapsed ? 'right-end' : 'top-start'}
+      offset={collapsed ? 10 : 6}
+      width={collapsed ? 260 : 'target'}
       shadow="md"
-      offset={10}
-      width={280}
       trapFocus
       returnFocus
+      closeOnEscape
+      closeOnClickOutside
     >
       <Popover.Target>
-        <UserButton collapsed opened={opened} onClick={() => setOpened(!opened)} />
+        <button
+          type="button"
+          title={collapsed ? me.user.login : undefined}
+          className="ms-foot-row ms-user-btn"
+          data-testid="user-menu-button"
+          aria-haspopup="dialog"
+          aria-expanded={opened}
+          aria-label={t('userMenu.open', { login: me.user.login })}
+          onClick={() => setOpened(!opened)}
+        >
+          <Avatar login={me.user.login} />
+          <span className="ms-foot-text" data-testid="current-user" style={{ fontWeight: 600 }}>
+            {me.user.login}
+          </span>
+        </button>
       </Popover.Target>
       <Popover.Dropdown aria-label={t('userMenu.region')} data-testid="user-menu">
-        <MenuBody close={close} />
+        <MenuBody close={() => setOpened(false)} />
       </Popover.Dropdown>
     </Popover>
   );
 }
 
-export function NavToggle({ collapsed, onToggle }: { collapsed: boolean; onToggle: () => void }) {
-  const { t } = useTranslation();
-  const label = collapsed ? t('menu.expand') : t('menu.collapse');
+function SidebarIcon() {
   return (
-    <Tooltip label={label} position="right" withArrow>
-      <button
-        type="button"
-        className="ms-nav-toggle"
-        aria-label={label}
-        aria-expanded={!collapsed}
-        data-testid="nav-toggle"
-        onClick={onToggle}
-      >
-        <svg
-          width="18"
-          height="18"
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="2"
-          aria-hidden
+    <svg
+      width="18"
+      height="18"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      aria-hidden
+    >
+      <rect x="3" y="4" width="18" height="16" rx="3" />
+      <path d="M9 4v16" />
+    </svg>
+  );
+}
+
+export function NavHead({ collapsed, onToggle }: { collapsed: boolean; onToggle: () => void }) {
+  const { t } = useTranslation();
+  if (collapsed) {
+    return (
+      <div className="ms-nav-head">
+        <Tooltip label={t('menu.expand')} position="right" withArrow>
+          <button
+            type="button"
+            className="ms-nav-logo-btn"
+            aria-label={t('menu.expand')}
+            aria-expanded={false}
+            data-testid="nav-toggle"
+            onClick={onToggle}
+          >
+            <span className="ms-nav-logo">
+              <Logo />
+            </span>
+            <span className="ms-nav-logo-alt">
+              <SidebarIcon />
+            </span>
+          </button>
+        </Tooltip>
+      </div>
+    );
+  }
+  return (
+    <div className="ms-nav-head">
+      <Link to="/" className="ms-nav-brand" aria-label={t('menu.home')} data-testid="nav-home">
+        <Logo />
+        <span className="ms-nav-label" style={{ fontWeight: 700, fontSize: 16 }}>
+          MediScan
+        </span>
+      </Link>
+      <Tooltip label={t('menu.collapse')} position="right" withArrow>
+        <button
+          type="button"
+          className="ms-nav-toggle"
+          aria-label={t('menu.collapse')}
+          aria-expanded
+          data-testid="nav-toggle"
+          onClick={onToggle}
         >
-          <path d={collapsed ? 'M9 6l6 6-6 6' : 'M15 6l-6 6 6 6'} />
-        </svg>
-      </button>
-    </Tooltip>
+          <SidebarIcon />
+        </button>
+      </Tooltip>
+    </div>
   );
 }
 

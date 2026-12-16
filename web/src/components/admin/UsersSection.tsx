@@ -63,9 +63,7 @@ function PasswordOnce({
         >
           {password}
         </code>
-        <Alert color="yellow" variant="light">
-          {t('users.tempOnce')}
-        </Alert>
+        <p className="ms-note">{t('users.tempOnce')}</p>
         <Group justify="flex-end">
           <CopyButton value={password}>
             {({ copied, copy }) => (
