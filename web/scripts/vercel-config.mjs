@@ -26,10 +26,7 @@ export function vercelConfig({ apiOrigin, imageOrigins }) {
     framework: 'vite',
     buildCommand: 'pnpm build',
     outputDirectory: 'dist',
-    rewrites: [
-      { source: '/api/:path*', destination: `${api.origin}/api/:path*` },
-      { source: '/((?!api/|assets/).*)', destination: '/index.html' },
-    ],
+    rewrites: [{ source: '/((?!api/|assets/).*)', destination: '/index.html' }],
     headers: [
       {
         source: '/(.*)',

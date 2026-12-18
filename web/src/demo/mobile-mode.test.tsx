@@ -220,7 +220,7 @@ describe('десктопне завантаження', () => {
 
 describe('vercel.json: SPA-маршрути', () => {
   it('прямий захід і оновлення /m та інших маршрутів віддають index.html; /api і /assets: ні', () => {
-    const spa = vercelConfig(readDeployConfig()).rewrites[1];
+    const spa = vercelConfig(readDeployConfig()).rewrites[0];
     expect(spa.destination).toBe('/index.html');
     const re = new RegExp(`^${spa.source.replace('(?!', '(?!')}$`);
     for (const p of ['/m', '/m/', '/upload', '/studies/abc', '/stats', '/admin', '/login', '/'])

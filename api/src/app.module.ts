@@ -15,7 +15,6 @@ import { SessionStore } from './auth/session.store';
 import { ChangesController } from './changes/changes.controller';
 import { ChangesService } from './changes/changes.service';
 import { Counters } from './common/counters';
-import { TrustedProxies } from './common/trusted-proxies';
 import { APP_CONFIG, type AppConfig, ConfigModule } from './config/config';
 import { CleanupService } from './demo/cleanup.service';
 import { DemoController } from './demo/demo.controller';
@@ -93,15 +92,6 @@ export class CoreModule {}
     LevelsBackfill,
     PreviousBackfill,
     HeatmapsBackfill,
-    {
-      provide: TrustedProxies,
-      inject: [APP_CONFIG],
-      useFactory: async (c: AppConfig) => {
-        const p = new TrustedProxies(c.TRUST_PROXY, c.TRUST_PROXY_HOSTS);
-        await p.start();
-        return p;
-      },
-    },
     DemoTruthService,
     SeedService,
     CleanupService,

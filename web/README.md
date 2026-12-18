@@ -43,7 +43,9 @@ pnpm dev
 ```
 
 Відкрийте http://localhost:5173. Vite проксіює `/api` на адресу з `deploy.config.json` (`apiOrigin`), передаючи
-`X-Forwarded-Host`, тож перевірка Origin в API проходить. Інший API: `API_URL=http://localhost:3000 pnpm dev`.
+`X-Forwarded-Host`, тож перевірка Origin в API проходить. Продакшн-API без підпису відповідає 403, тому для нього
+задайте той самий `PROXY_SECRET` у середовищі (`PROXY_SECRET=… pnpm dev`; у файли репозиторію не записувати).
+Локальний API: `API_URL=http://localhost:3000 pnpm dev`, підпис не потрібен.
 Cookie сесії в API має `Secure`; браузери приймають його на `http://localhost`, але не на `127.0.0.1` в Safari, тому
 відкривайте саме `localhost`.
 
@@ -79,22 +81,29 @@ pnpm vercel:config
 
 Що в ньому:
 
-- rewrites `/api/:path*` → `<apiOrigin>/api/:path*` (cookie лишаються first-party), SPA-fallback на `index.html` для
-  всього, крім `/api/` і `/assets/`: прямий захід і оновлення `/m`, `/studies/…`, `/upload` віддають застосунок;
+- SPA-fallback на `index.html` для всього, крім `/api/` і `/assets/`: прямий захід і оновлення `/m`, `/studies/…`,
+  `/upload` віддають застосунок;
 - заголовки: `X-Content-Type-Options`, `X-Frame-Options: DENY`, `Referrer-Policy: no-referrer`, `Permissions-Policy`,
   HSTS, CSP (`connect-src 'self'`; `img-src` дозволяє B2 для підписаних посилань); довгий кеш для `/assets/`.
+
+## `/api/*`: `middleware.ts`
+
+Не rewrite у `vercel.json`, а Vercel Routing Middleware (edge) у корені `web`: rewrite на `<apiOrigin>/api/…` з
+`X-Client-IP` (IP від самого Vercel) і `X-Proxy-Auth = PROXY_SECRET`; браузерні значення цих заголовків
+відкидаються. Чому і як перевірити: `../api/README.md`, розділ «IP клієнта».
 
 ## Деплой на Vercel
 
 1. New Project → імпорт репозиторію `mediscan-demo`.
 2. Root Directory: `web`. Framework Preset: Vite (решту бере з `vercel.json`: `pnpm build`, `dist`).
 3. Environment Variables: `ENABLE_EXPERIMENTAL_COREPACK=1`, щоб Vercel узяв pnpm з `packageManager` (12.x). Node.js
-   Version у налаштуваннях проєкту: 22.x або новіша. Секретів фронту не треба.
+   Version у налаштуваннях проєкту: 22.x або новіша. `PROXY_SECRET` (Production і Preview): той самий, що на Render,
+   його читає лише middleware на сервері Vercel, у бандл фронту він не потрапляє.
 4. Deploy. `PUBLIC_URL` сервісу на Render = адреса Vercel (`https://<проєкт>.vercel.app`), не адреса Render; перезапустіть
    сервіс. Від неї залежить перевірка Origin для POST-запитів. Фронт будує QR і посилання сам з адреси сторінки, а API,
    якщо `PUBLIC_URL` вказує на Render, пише попередження в лог (саме так QR вів на «Cannot GET /m»).
 5. Перевірка: на `https://<проєкт>.vercel.app` спершу може з'явитися «Запуск системи…», далі вхід.
 
-Прев'ю-деплої Vercel мають інші домени. Запити через rewrite приходять на Render з `X-Forwarded-Host` домену Vercel, тож
+Прев'ю-деплої Vercel мають інші домени. Запити через middleware приходять на Render з `X-Forwarded-Host` домену Vercel, тож
 перевірка Origin проходить, якщо Vercel цей заголовок передає; якщо ні, POST з прев'ю отримають 403 `BAD_ORIGIN`, а
 продакшн-домен працює через `PUBLIC_URL`.

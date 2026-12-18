@@ -68,8 +68,7 @@ export const envSchema = z.object({
   LOGIN_IP_MAX_FAILS: z.coerce.number().int().min(1).default(30),
   LOGIN_IP_WINDOW_MIN: z.coerce.number().positive().default(15),
   LOGIN_IP_BLOCK_MIN: z.coerce.number().positive().default(15),
-  TRUST_PROXY: z.string().default('loopback'),
-  TRUST_PROXY_HOSTS: list(''),
+  PROXY_SECRET: z.string().min(32, 'PROXY_SECRET: щонайменше 32 символи').optional(),
   FACILITY_NAME: z.string().min(1).default('MediScan demo'),
 
   MAX_UPLOAD_MB: z.coerce.number().positive().max(10).default(10),
@@ -95,8 +94,13 @@ export const envSchema = z.object({
 
 export type AppConfig = z.infer<typeof envSchema>;
 
+const checked = envSchema.refine((c) => c.NODE_ENV !== 'production' || !!c.PROXY_SECRET, {
+  path: ['PROXY_SECRET'],
+  message: 'у продакшені обов’язковий (той самий, що у Vercel)',
+});
+
 export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
-  const parsed = envSchema.safeParse(env);
+  const parsed = checked.safeParse(env);
   if (!parsed.success) {
     const lines = parsed.error.issues.map((i) => `  ${i.path.join('.')}: ${i.message}`);
     throw new Error(`Некоректні змінні середовища:\n${lines.join('\n')}`);

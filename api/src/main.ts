@@ -6,15 +6,14 @@ import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
 
 import { AppModule } from './app.module';
 import { ApiErrorFilter } from './common/api-error';
-import { TrustedProxies } from './common/trusted-proxies';
+import { proxyGate } from './common/proxy-gate';
 import { APP_CONFIG, type AppConfig } from './config/config';
 import { publicUrlWarning } from './config/public-url';
 
 export function configureApp(app: INestApplication): void {
   const express = app.getHttpAdapter().getInstance() as { set(k: string, v: unknown): void };
-  const proxies = app.get(TrustedProxies);
-  express.set('trust proxy', proxies.hops ?? proxies.trust);
   express.set('x-powered-by', false);
+  app.use(proxyGate(app.get<AppConfig>(APP_CONFIG)));
   app.setGlobalPrefix('api');
   app.useGlobalPipes(new ValidationPipe({ transform: true, whitelist: true }));
   app.useGlobalFilters(new ApiErrorFilter());
@@ -23,7 +22,8 @@ export function configureApp(app: INestApplication): void {
     .setTitle('MediScan API')
     .setDescription(
       'Хмарне демо MediScan: робочий список рентгенограм, результати моделі, рецензія лікаря, PDF, журнал дій. ' +
-        'Усе, крім POST /api/auth/login і GET /api/health(/deep), лише після входу (cookie ms_session); змінюючі ' +
+        'Лише через веб-застосунок (підпис X-Proxy-Auth), крім GET /api/health(/deep). Усе, крім POST /api/auth/login, ' +
+        'лише після входу (cookie ms_session); змінюючі ' +
         'запити із заголовком X-CSRF-Token. Не є медичним виробом: рішення приймає лікар.',
     )
     .setVersion('0.2.0')

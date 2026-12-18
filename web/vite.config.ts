@@ -13,7 +13,13 @@ export default defineConfig({
     port: 5173,
     host: 'localhost',
     proxy: {
-      '/api': { target: api, changeOrigin: remote, xfwd: true, secure: true },
+      '/api': {
+        target: api,
+        changeOrigin: remote,
+        xfwd: true,
+        secure: true,
+        headers: process.env.PROXY_SECRET ? { 'x-proxy-auth': process.env.PROXY_SECRET } : undefined,
+      },
     },
   },
   build: { outDir: 'dist', sourcemap: false, chunkSizeWarningLimit: 1200 },

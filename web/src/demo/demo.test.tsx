@@ -167,12 +167,13 @@ describe('теплова карта без читання пікселів', () 
 });
 
 describe('vercel.json', () => {
-  it('відповідає deploy.config.json: /api → Render, SPA, заголовки, B2 у img-src', () => {
+  it('відповідає deploy.config.json: /api лише через middleware, SPA, заголовки, B2 у img-src', () => {
     const cfg = readDeployConfig();
     expect(readFileSync(join(ROOT, 'vercel.json'), 'utf8')).toBe(renderVercel(cfg));
     const v = vercelConfig(cfg);
-    expect(v.rewrites[0]).toEqual({ source: '/api/:path*', destination: `${cfg.apiOrigin}/api/:path*` });
-    expect(v.rewrites[1].destination).toBe('/index.html');
+    expect(v.rewrites).toHaveLength(1);
+    expect(JSON.stringify(v)).not.toContain(cfg.apiOrigin);
+    expect(v.rewrites[0].destination).toBe('/index.html');
     const headers = Object.fromEntries(
       v.headers[0].headers.map((h: { key: string; value: string }) => [h.key, h.value]),
     );
