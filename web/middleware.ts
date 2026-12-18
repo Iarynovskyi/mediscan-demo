@@ -2,7 +2,9 @@ import { ipAddress, rewrite } from '@vercel/functions';
 
 import deploy from './deploy.config.json';
 
-export const config = { matcher: '/api/:path*', runtime: 'edge' };
+declare const process: { env: Record<string, string | undefined> };
+
+export const config = { matcher: '/api/:path*' };
 
 export const CLIENT_IP_HEADER = 'x-client-ip';
 export const PROXY_AUTH_HEADER = 'x-proxy-auth';
