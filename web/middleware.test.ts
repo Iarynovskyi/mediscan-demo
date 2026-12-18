@@ -1,4 +1,5 @@
-import { CLIENT_IP_HEADER, PROXY_AUTH_HEADER, proxied } from './middleware';
+import deploy from './deploy.config.json';
+import middleware, { API_ORIGIN, CLIENT_IP_HEADER, PROXY_AUTH_HEADER, proxied } from './middleware';
 
 const SECRET = 's'.repeat(40);
 
@@ -42,5 +43,19 @@ describe('edge-проксі /api/*', () => {
     expect(res.status).toBe(503);
     expect(res.headers.get('x-middleware-rewrite')).toBeNull();
     expect((await res.json()).code).toBe('PROXY_MISCONFIGURED');
+  });
+
+  it('адреса API та сама, що в deploy.config.json; без імпорту JSON (Node-рантайм Vercel його не завантажить)', async () => {
+    expect(API_ORIGIN).toBe(deploy.apiOrigin);
+    const { readFileSync } = await import('node:fs');
+    expect(readFileSync('middleware.ts', 'utf8')).not.toMatch(/from '.*\.json'/);
+  });
+
+  it('помилка всередині: 502 замість падіння middleware', async () => {
+    vi.stubEnv('PROXY_SECRET', 'x'.repeat(40));
+    const failed = middleware({ url: 'not a url', headers: new Headers() } as unknown as Request);
+    vi.unstubAllEnvs();
+    expect(failed.status).toBe(502);
+    expect((await failed.json()).code).toBe('PROXY_FAILED');
   });
 });

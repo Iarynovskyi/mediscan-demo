@@ -54,6 +54,14 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const out = render(readDeployConfig());
   const path = join(ROOT, 'vercel.json');
   if (process.argv.includes('--check')) {
+    if (
+      !readFileSync(join(ROOT, 'middleware.ts'), 'utf8').includes(
+        `API_ORIGIN = '${readDeployConfig().apiOrigin}'`,
+      )
+    ) {
+      console.error('middleware.ts: API_ORIGIN не відповідає deploy.config.json (apiOrigin)');
+      process.exit(1);
+    }
     if (readFileSync(path, 'utf8') !== out) {
       console.error('vercel.json не відповідає deploy.config.json: запустіть pnpm vercel:config');
       process.exit(1);

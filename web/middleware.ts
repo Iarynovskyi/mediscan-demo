@@ -1,19 +1,15 @@
 import { ipAddress, rewrite } from '@vercel/functions';
 
-import deploy from './deploy.config.json';
-
 declare const process: { env: Record<string, string | undefined> };
 
 export const config = { matcher: '/api/:path*' };
 
+export const API_ORIGIN = 'https://mediscan-demo-api.onrender.com';
+
 export const CLIENT_IP_HEADER = 'x-client-ip';
 export const PROXY_AUTH_HEADER = 'x-proxy-auth';
 
-export function proxied(
-  request: Request,
-  secret: string | undefined,
-  apiOrigin = deploy.apiOrigin,
-): Response {
+export function proxied(request: Request, secret: string | undefined, apiOrigin = API_ORIGIN): Response {
   if (!secret)
     return Response.json(
       { code: 'PROXY_MISCONFIGURED', message: 'PROXY_SECRET is not set' },
@@ -31,5 +27,10 @@ export function proxied(
 }
 
 export default function middleware(request: Request): Response {
-  return proxied(request, process.env.PROXY_SECRET);
+  try {
+    return proxied(request, process.env.PROXY_SECRET);
+  } catch (e) {
+    console.error('api proxy failed', e);
+    return Response.json({ code: 'PROXY_FAILED', message: 'API proxy failed' }, { status: 502 });
+  }
 }
